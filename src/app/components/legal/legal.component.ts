@@ -18,7 +18,7 @@ import { ActivatedRoute } from '@angular/router';
   standalone: false
 })
 export class LegalComponent {
-  readonly LAST_UPDATED = '27 November 2026';
+  readonly LAST_UPDATED = '1 December 2026';
   readonly SUPPORT_EMAIL = 'support@wayraa.com';
 
   doc: 'privacy' | 'terms' | 'child-safety';
