@@ -4,6 +4,7 @@
   <nav class="legal-switch" aria-label="Legal documents">
     <a routerLink="/privacy" routerLinkActive="active">Privacy</a>
     <a routerLink="/terms" routerLinkActive="active">Terms</a>
+    <a routerLink="/community-guidelines" routerLinkActive="active">Community</a>
     <a routerLink="/child-safety" routerLinkActive="active">Child safety</a>
   </nav>
   <!-- ─────────────────────────── PRIVACY POLICY ─────────────────────────── -->
@@ -374,6 +375,70 @@
       See also our <a routerLink="/terms">Terms of Use</a> and <a routerLink="/privacy">Privacy Policy</a>.
     </p>
   </article>
+  <!-- ───────────────────────── COMMUNITY GUIDELINES ───────────────────────── -->
+  <article *ngIf="doc === 'community-guidelines'">
+    <h1>Community Guidelines</h1>
+    <p class="updated">Last updated {{ LAST_UPDATED }}</p>
+
+    <p class="lead">
+      Wayraa's Community is where travellers share real trips: where they went, what it cost, what
+      they'd do again. These guidelines keep it useful and kind. They sit alongside our
+      <a routerLink="/terms">Terms of Use</a>, which have the full rules.
+    </p>
+
+    <h2>1. Share real trips</h2>
+    <ul>
+      <li>Write about places you've actually been, from your own experience.</li>
+      <li>Use your own photos, or ones you have the right to share.</li>
+      <li>Be honest about costs, ratings and tips. Others plan their trips on what you write.</li>
+      <li>If something was sponsored or given to you for free, say so in the story.</li>
+    </ul>
+
+    <h2>2. Be kind in comments</h2>
+    <ul>
+      <li>Disagree with ideas, not people. No insults, bullying or pile-ons.</li>
+      <li>Nothing hateful toward anyone for who they are: their race, religion, nationality, caste, gender, sexuality or disability.</li>
+      <li>Respect locals and the places you write about.</li>
+    </ul>
+
+    <h2>3. Respect privacy</h2>
+    <ul>
+      <li>Don't share someone's phone number, address, documents or other private details.</li>
+      <li>Ask before posting close-up photos of people, and take extra care with photos of children.</li>
+    </ul>
+
+    <h2>4. What isn't allowed</h2>
+    <ul>
+      <li>Anything illegal, or that encourages harm, violence or dangerous stunts.</li>
+      <li>Sexually explicit content, and anything that sexualises minors in any way (see our <a routerLink="/child-safety">Child Safety Standards</a>).</li>
+      <li>Harassment, threats or targeting anyone.</li>
+      <li>Spam, scams, ads posing as stories, or pretending to be someone else.</li>
+      <li>False or misleading information that could put travellers at risk.</li>
+    </ul>
+
+    <h2>5. Reporting and blocking</h2>
+    <ul>
+      <li>
+        <strong>Report:</strong> on a story, tap <strong>⋯ → Report story</strong>; on a comment or
+        reply, <strong>⋯ → Report comment</strong>; on a profile, <strong>⋯ → Report</strong>.
+        Reports are anonymous to the person reported.
+      </li>
+      <li><strong>Block:</strong> you won't see their stories or comments anymore. Manage the people you blocked from the <strong>⋯</strong> menu in Community, or in Settings.</li>
+      <li><strong>Hide:</strong> not for you, but not against the rules? Hide the story from your feed.</li>
+    </ul>
+
+    <h2>6. What we do</h2>
+    <p>
+      We review reports within 24 hours. Content that breaks these guidelines is removed, and
+      accounts that break them repeatedly, or seriously, are suspended or closed.
+    </p>
+
+    <h2>7. Contact</h2>
+    <p>
+      Questions, or something we should look at? Email
+      <a [href]="'mailto:' + SUPPORT_EMAIL + '?subject=Community'">{{ SUPPORT_EMAIL }}</a>.
+    </p>
+  </article>
 </main>
 
 <footer class="legal-foot">
@@ -381,6 +446,7 @@
   <a routerLink="/about">About</a>
   <a routerLink="/privacy">Privacy</a>
   <a routerLink="/terms">Terms</a>
+  <a routerLink="/community-guidelines">Community guidelines</a>
   <a routerLink="/child-safety">Child safety</a>
   <a routerLink="/delete-account">Delete account</a>
   <a [href]="'mailto:' + SUPPORT_EMAIL">{{ SUPPORT_EMAIL }}</a>

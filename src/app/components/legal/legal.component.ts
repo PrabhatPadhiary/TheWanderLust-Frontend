@@ -3,7 +3,8 @@ import { ActivatedRoute } from '@angular/router';
 
 /**
  * Wayraa's Privacy Policy (/privacy), Terms of Use (/terms) and Child Safety
- * Standards (/child-safety), one layout for all three. The mobile app links here (Welcome, Sign up, Profile), and the URLs go
+ * Standards (/child-safety) and Community Guidelines (/community-guidelines),
+ * one layout for all four. The mobile app links here (Welcome, Sign up, Profile), and the URLs go
  * in Google's OAuth consent screen and the app store listings.
  *
  * Which document to show comes from the route's data: { doc: 'privacy' | 'terms' | 'child-safety' }.
@@ -21,10 +22,10 @@ export class LegalComponent {
   readonly LAST_UPDATED = '1 December 2026';
   readonly SUPPORT_EMAIL = 'support@wayraa.com';
 
-  doc: 'privacy' | 'terms' | 'child-safety';
+  doc: 'privacy' | 'terms' | 'child-safety' | 'community-guidelines';
 
   constructor(route: ActivatedRoute) {
     const doc = route.snapshot.data['doc'];
-    this.doc = doc === 'terms' || doc === 'child-safety' ? doc : 'privacy';
+    this.doc = doc === 'terms' || doc === 'child-safety' || doc === 'community-guidelines' ? doc : 'privacy';
   }
 }

@@ -43,6 +43,7 @@ const routes: Routes = [
   // Linked from the mobile app and from Google's sign-in consent screen.
   { path: 'privacy', component: LegalComponent, data: { doc: 'privacy', seo: { title: 'Privacy Policy · Wayraa', description: 'What information Wayraa collects, why, who can see it, and how to delete it.' } } },
   { path: 'child-safety', component: LegalComponent, data: { doc: 'child-safety', seo: { title: 'Child Safety Standards · Wayraa', description: 'Wayraa\'s standards against child sexual abuse and exploitation, and how to report it.' } } },
+  { path: 'community-guidelines', component: LegalComponent, data: { doc: 'community-guidelines', seo: { title: 'Community Guidelines · Wayraa', description: 'How to share trip stories on Wayraa: what\'s welcome, what isn\'t, and how reporting and blocking work.' } } },
   { path: 'terms', component: LegalComponent, data: { doc: 'terms', seo: { title: 'Terms of Use · Wayraa', description: 'The terms for using Wayraa\'s app and website.' } } },
   { path: 'download', component: DownloadComponent, data: { seo: { title: 'Get Wayraa for Android (Beta)', description: 'Download the Wayraa Android app: plan trips together, find places and keep the whole trip in one place. Free beta.' } } },
   { path: 'profile', component: ProfileComponent, data: { seo: { title: 'Your profile · Wayraa', noindex: true } } },
