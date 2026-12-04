@@ -28,6 +28,7 @@ export class JoinTripComponent implements OnInit {
   preview: InvitationPublicPreview | null = null;
   signedIn = false;
   photoFailed = false;
+  ownerPhotoFailed = false;
 
   readonly isAndroid = /Android/i.test(navigator.userAgent);
   readonly isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent)

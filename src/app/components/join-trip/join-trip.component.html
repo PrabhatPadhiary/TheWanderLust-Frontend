@@ -25,8 +25,8 @@
         <div class="join-cover-text">
           <span class="join-kicker">
             <span class="join-avatar" aria-hidden="true">
-              <img *ngIf="preview.trip.ownerPhotoUrl" [src]="preview.trip.ownerPhotoUrl" alt="">
-              <span *ngIf="!preview.trip.ownerPhotoUrl">{{ ownerInitial }}</span>
+              <img *ngIf="preview.trip.ownerPhotoUrl && !ownerPhotoFailed" [src]="preview.trip.ownerPhotoUrl | sized:'avatar'" alt="" referrerpolicy="no-referrer" (error)="ownerPhotoFailed = true">
+              <span *ngIf="!preview.trip.ownerPhotoUrl || ownerPhotoFailed">{{ ownerInitial }}</span>
             </span>
             {{ preview.trip.ownerFirstName ? preview.trip.ownerFirstName + ' invited you to' : 'You\'re invited to' }}
           </span>

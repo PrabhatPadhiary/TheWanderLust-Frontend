@@ -33,7 +33,8 @@
   height: 210px;
   background: linear-gradient(150deg, var(--slate, #3F5A73) 0%, var(--ink, #1C2833) 80%);
 
-  img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  // Direct child only: the inviter's avatar is also an img inside the cover.
+  > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 }
 .join-cover-shade {
   position: absolute; inset: 0;
@@ -58,10 +59,11 @@
 }
 .join-avatar {
   display: inline-flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
   width: 26px; height: 26px; border-radius: 50%; overflow: hidden;
   background: var(--orange, #D9481C); color: #fff;
   font-size: 0.75rem; font-weight: 700;
-  img { width: 100%; height: 100%; object-fit: cover; }
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
 }
 
 // ── Facts and actions ──
