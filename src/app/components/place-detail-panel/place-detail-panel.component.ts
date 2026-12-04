@@ -27,6 +27,8 @@ export class PlaceDetailPanelComponent implements OnChanges {
   details: PlaceDetailsResponse | null = null;
   loading = false;
   currentPhoto = 0;
+  /** Photos shown so far: each is a paid Google request, so the others wait for prev/next. */
+  seenPhotos = new Set<number>([0]);
   showHours = false;
 
   constructor(
@@ -46,6 +48,7 @@ export class PlaceDetailPanelComponent implements OnChanges {
     this.loading = true;
     this.details = null;
     this.currentPhoto = 0;
+    this.seenPhotos = new Set([0]);
 
     const placeId = this.place.placeId;
     this.stories = [];
@@ -95,12 +98,14 @@ export class PlaceDetailPanelComponent implements OnChanges {
   nextPhoto(): void {
     if (this.details && this.details.photos.length > 0) {
       this.currentPhoto = (this.currentPhoto + 1) % this.details.photos.length;
+      this.seenPhotos.add(this.currentPhoto);
     }
   }
 
   prevPhoto(): void {
     if (this.details && this.details.photos.length > 0) {
       this.currentPhoto = (this.currentPhoto - 1 + this.details.photos.length) % this.details.photos.length;
+      this.seenPhotos.add(this.currentPhoto);
     }
   }
 

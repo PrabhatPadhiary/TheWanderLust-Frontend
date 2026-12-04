@@ -65,7 +65,7 @@
                 <ng-container *ngIf="!placeSearchLoading">
                   <div class="place-card" *ngFor="let place of placeSearchResults" (click)="openPanel(place)">
                     <div class="place-card-img">
-                      <img *ngIf="place.photos.length > 0" [src]="place.photos[0].url" [alt]="place.name">
+                      <img *ngIf="place.photos.length > 0" loading="lazy" [src]="place.photos[0].url" [alt]="place.name">
                       <div *ngIf="place.photos.length === 0" class="place-card-placeholder">{{ placeholderFor(place) }}</div>
                       <button class="fav-btn" [class.active]="favouritesService.isFavourite(place.placeId)"
                         (click)="toggleFavourite(place.placeId); $event.stopPropagation()" title="Add to favourites">
@@ -141,7 +141,7 @@
                 <ng-container *ngIf="!staysLoading">
                   <div class="place-card" *ngFor="let place of destination.lodging" (click)="openPanel(place)">
                     <div class="place-card-img">
-                      <img *ngIf="place.photos.length > 0" [src]="place.photos[0].url" [alt]="place.name">
+                      <img *ngIf="place.photos.length > 0" loading="lazy" [src]="place.photos[0].url" [alt]="place.name">
                       <div *ngIf="place.photos.length === 0" class="place-card-placeholder">🏨</div>
                       <button class="fav-btn" [class.active]="favouritesService.isFavourite(place.placeId)"
                         (click)="toggleFavourite(place.placeId); $event.stopPropagation()" title="Add to favourites">
@@ -218,7 +218,7 @@
                 <ng-container *ngIf="!foodLoading">
                   <div class="place-card" *ngFor="let place of destination.restaurants" (click)="openPanel(place)">
                     <div class="place-card-img">
-                      <img *ngIf="place.photos.length > 0" [src]="place.photos[0].url" [alt]="place.name">
+                      <img *ngIf="place.photos.length > 0" loading="lazy" [src]="place.photos[0].url" [alt]="place.name">
                       <div *ngIf="place.photos.length === 0" class="place-card-placeholder">🍽️</div>
                       <button class="fav-btn" [class.active]="favouritesService.isFavourite(place.placeId)"
                         (click)="toggleFavourite(place.placeId); $event.stopPropagation()" title="Add to favourites">
@@ -293,7 +293,7 @@
                 <ng-container *ngIf="!tourismLoading">
                   <div class="place-card" *ngFor="let place of destination.touristAttractions" (click)="openPanel(place)">
                     <div class="place-card-img">
-                      <img *ngIf="place.photos.length > 0" [src]="place.photos[0].url" [alt]="place.name">
+                      <img *ngIf="place.photos.length > 0" loading="lazy" [src]="place.photos[0].url" [alt]="place.name">
                       <div *ngIf="place.photos.length === 0" class="place-card-placeholder">📍</div>
                       <button class="fav-btn" [class.active]="favouritesService.isFavourite(place.placeId)"
                         (click)="toggleFavourite(place.placeId); $event.stopPropagation()" title="Add to favourites">

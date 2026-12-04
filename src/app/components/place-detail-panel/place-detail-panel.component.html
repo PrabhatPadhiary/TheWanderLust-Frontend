@@ -13,7 +13,7 @@
         <!-- Photo Carousel -->
         <div class="panel-photos" *ngIf="details.photos.length > 0">
             <img *ngFor="let photo of details.photos; let i = index"
-                 [src]="photo.url"
+                 [attr.src]="seenPhotos.has(i) ? photo.url : null"
                  [alt]="details.name"
                  [class.active]="i === currentPhoto">
             <button class="close-btn" (click)="onClose()">
