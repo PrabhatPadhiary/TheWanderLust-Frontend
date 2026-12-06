@@ -7,6 +7,10 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#EEF2F4">
+  <!-- Opened inside the Wayraa app (?app=1): mark the page before it draws, so
+       the site's navbar and footer never flash in (styles.scss hides them; the
+       app shows its own header). Stays on while moving between pages. -->
+  <script>if (/[?&]app=1(&|$)/.test(location.search)) document.documentElement.classList.add('in-app');</script>
   <meta name="description" content="Plan trips together: find stays, food and things to do, plan every day on a map, share one plan with your friends, and keep the budget and checklist in one place. Free on the web and Android.">
   <meta name="robots" content="index, follow">
   <meta name="google-site-verification" content="Do64WaknZpCXea8NdvRvCBUepoZDJBSs4QEUtToJa6o" />
