@@ -1,4 +1,4 @@
-import { Component, OnInit, AfterViewInit, OnDestroy, HostListener, ViewChild, ElementRef } from '@angular/core';
+import { Component, OnInit, AfterViewInit, OnDestroy, HostListener, ViewChild, ElementRef, inject } from '@angular/core';
 import { SeoService } from '../../services/seo.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
@@ -16,7 +16,8 @@ import { ToastrService } from 'ngx-toastr';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Subject } from 'rxjs';
-import { debounceTime, distinctUntilChanged, filter } from 'rxjs/operators';
+import { debounceTime, distinctUntilChanged, filter, switchMap } from 'rxjs/operators';
+import { PlaceLookupService } from '../../services/place-lookup.service';
 
 declare var google: any;
 
@@ -204,7 +205,7 @@ export class DestinationComponent implements OnInit, AfterViewInit, OnDestroy {
   selectedPlace: PlaceDto | null = null;
   panelOpen = false;
   private destSearchSubject = new Subject<string>();
-  private destAutocompleteService: any;
+  private readonly placeLookup = inject(PlaceLookupService);
   private destBlurTimeout: any;
 
   constructor(
@@ -279,7 +280,7 @@ export class DestinationComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // If no name in state (direct URL / bookmark), resolve it from Google Places SDK
     if (!nameFromState) {
-      this.resolveNameFromPlacesSDK();
+      this.resolveNameFromPlaceId();
     }
 
     this.loaderService.show('Discovering this destination...');
@@ -312,28 +313,14 @@ export class DestinationComponent implements OnInit, AfterViewInit, OnDestroy {
     }, 50);
   }
 
-  /** Fallback: resolve destination name from Google Places SDK when no router state is available */
-  private resolveNameFromPlacesSDK(): void {
-    const tryResolve = () => {
-      if (typeof google === 'undefined' || !google.maps?.places) {
-        // SDK not ready yet — retry once after a short delay
-        setTimeout(() => tryResolve(), 500);
-        return;
+  /** Fallback: the destination's name from its place id when no router state is available */
+  private resolveNameFromPlaceId(): void {
+    this.placeLookup.place(this.placeId).subscribe(result => {
+      if (result?.name && this.destination) {
+        this.destination = { ...this.destination, name: result.name };
+        this.applySeo(result.name);
       }
-      const service = new google.maps.places.PlacesService(document.createElement('div'));
-      service.getDetails(
-        { placeId: this.placeId, fields: ['name'] },
-        (result: any, status: string) => {
-          if (status === google.maps.places.PlacesServiceStatus.OK && result?.name) {
-            if (this.destination) {
-              this.destination = { ...this.destination, name: result.name };
-              this.applySeo(result.name);
-            }
-          }
-        }
-      );
-    };
-    tryResolve();
+    });
   }
 
   /** Fetches a category only if not already cached; restores from cache on repeat visits */
@@ -511,36 +498,18 @@ export class DestinationComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // Destination search methods
   private initDestSearch(): void {
-    this.destAutocompleteService = new google.maps.places.AutocompleteService();
-
     this.destSearchSubject.pipe(
       debounceTime(300),
       distinctUntilChanged(),
-      filter(value => value.length >= 2)
-    ).subscribe(value => {
-      this.destAutocompleteService.getPlacePredictions(
-        { input: value },
-        (predictions: any[], status: string) => {
-          if (status === google.maps.places.PlacesServiceStatus.OK && predictions) {
-            const allowedTypes = ['locality', 'administrative_area_level_1', 'country'];
-            this.destPredictions = predictions
-              .filter((pred: any) => pred.types?.some((type: string) => allowedTypes.includes(type)))
-              .sort((a: any, b: any) => {
-                const priority = (types: string[]) => {
-                  if (types.includes('locality')) return 1;
-                  if (types.includes('administrative_area_level_1')) return 2;
-                  if (types.includes('country')) return 3;
-                  return 4;
-                };
-                return priority(a.types) - priority(b.types);
-              });
-            this.showDestDropdown = this.destPredictions.length > 0;
-          } else {
-            this.destPredictions = [];
-            this.showDestDropdown = false;
-          }
-        }
-      );
+      filter(value => value.length >= 2),
+      switchMap(value => this.placeLookup.predictions(value))
+    ).subscribe(predictions => {
+      const allowed = ['locality', 'administrative_area_level_1', 'country'];
+      const rank = (t: string[]) => t.includes('locality') ? 1 : t.includes('administrative_area_level_1') ? 2 : t.includes('country') ? 3 : 4;
+      this.destPredictions = predictions
+        .filter(p => p.types.some(t => allowed.includes(t)))
+        .sort((a, b) => rank(a.types) - rank(b.types));
+      this.showDestDropdown = this.destPredictions.length > 0;
     });
   }
 

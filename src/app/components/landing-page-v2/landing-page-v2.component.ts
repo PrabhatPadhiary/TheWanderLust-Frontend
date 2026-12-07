@@ -9,10 +9,9 @@ import { JournalService, JournalFeedItem } from '../../services/journal.service'
 import { Subject } from 'rxjs';
 import { tripMapStory, TRIP_STOPS } from './trip-map';
 import { planTogetherStory, CREW } from './plan-together';
-import { debounceTime, distinctUntilChanged, filter } from 'rxjs/operators';
+import { debounceTime, distinctUntilChanged, filter, switchMap } from 'rxjs/operators';
 import { suggestionKeys } from '../../utils/suggestion-keys';
-
-declare var google: any;
+import { PlaceLookupService } from '../../services/place-lookup.service';
 
 /** Community stories: the one that leads the collage, and any left out of it. */
 const LEAD_STORY = '29242fa1-9f03-4a53-87a8-adebf6ca50a4';   // Sun, Sand, and Squad Goals (Goa)
@@ -112,7 +111,7 @@ export class LandingPageV2Component implements OnInit, AfterViewInit, OnDestroy 
   activeIndex = -1;
   selectedPlace: any = null;
   private searchSubject = new Subject<string>();
-  private autocompleteService: any;
+  private readonly placeLookup = inject(PlaceLookupService);
   private blurTimeout: any;
 
   /** The latest real stories from the community, for the landing section. */
@@ -533,40 +532,20 @@ export class LandingPageV2Component implements OnInit, AfterViewInit, OnDestroy 
   /** "Start planning": back to the search, ready to type. */
   // ===== Hero Search =====
   private initPlacesAutocomplete(): void {
-    if (typeof google !== 'undefined' && google.maps?.places) {
-      this.autocompleteService = new google.maps.places.AutocompleteService();
-
-      this.searchSubject.pipe(
-        debounceTime(300),
-        distinctUntilChanged(),
-        filter(value => value.length >= 2)
-      ).subscribe(value => {
-        this.autocompleteService.getPlacePredictions(
-          { input: value },
-          (predictions: any[], status: string) => {
-            if (status === google.maps.places.PlacesServiceStatus.OK && predictions) {
-              const allowedTypes = ['locality', 'administrative_area_level_1', 'country'];
-              this.predictions = predictions
-                .filter(pred => pred.types?.some((type: string) => allowedTypes.includes(type)))
-                .sort((a, b) => {
-                  const priority = (types: string[]) => {
-                    if (types.includes('locality')) return 1;
-                    if (types.includes('administrative_area_level_1')) return 2;
-                    if (types.includes('country')) return 3;
-                    return 4;
-                  };
-                  return priority(a.types) - priority(b.types);
-                });
-              this.showDropdown = this.predictions.length > 0;
-              this.activeIndex = -1;
-            } else {
-              this.predictions = [];
-              this.showDropdown = false;
-            }
-          }
-        );
-      });
-    }
+    this.searchSubject.pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      filter(value => value.length >= 2),
+      switchMap(value => this.placeLookup.predictions(value))
+    ).subscribe(predictions => {
+      const allowed = ['locality', 'administrative_area_level_1', 'country'];
+      const rank = (t: string[]) => t.includes('locality') ? 1 : t.includes('administrative_area_level_1') ? 2 : t.includes('country') ? 3 : 4;
+      this.predictions = predictions
+        .filter(p => p.types.some(t => allowed.includes(t)))
+        .sort((a, b) => rank(a.types) - rank(b.types));
+      this.showDropdown = this.predictions.length > 0;
+      this.activeIndex = -1;
+    });
   }
 
   onSearchInput(event: Event): void {

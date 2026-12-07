@@ -1,14 +1,13 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { Subject } from 'rxjs';
-import { debounceTime, distinctUntilChanged, filter } from 'rxjs/operators';
+import { debounceTime, distinctUntilChanged, filter, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../services/auth.service';
 import { TripService, TripResponse, TripDestinationResponse } from '../../../services/trip.service';
 import { JournalService, CreateJournalDto } from '../../../services/journal.service';
 import { JournalUploadStateService } from '../../../services/journal-upload-state.service';
 import { ToastrService } from 'ngx-toastr';
-
-declare var google: any;
+import { PlaceLookupService } from '../../../services/place-lookup.service';
 
 interface PlaceTag {
   name: string;
@@ -72,6 +71,7 @@ export class WriteJournalComponent implements OnInit {
   placePredictions: any[] = [];
   showPlaceDropdown = false;
   private placeSearchSubject = new Subject<string>();
+  private readonly placeLookup = inject(PlaceLookupService);
   private placeSearchInitialized = false;
 
   // Section 4: Extras
@@ -373,29 +373,18 @@ export class WriteJournalComponent implements OnInit {
     this.placeSearchSubject.pipe(
       debounceTime(300),
       distinctUntilChanged(),
-      filter(v => v.length >= 2)
-    ).subscribe(value => this.runPlaceSearch(value));
-  }
-
-  private runPlaceSearch(query: string): void {
-    if (typeof google === 'undefined' || !google.maps?.places) return;
-    const mapDiv = document.createElement('div');
-    const service = new google.maps.places.PlacesService(mapDiv);
-    service.textSearch({ query }, (results: any[], status: string) => {
-      if (status === google.maps.places.PlacesServiceStatus.OK && results) {
-        this.placePredictions = results.slice(0, 5).map(r => ({
-          place_id: r.place_id,
-          name: r.name,
-          vicinity: r.vicinity || r.formatted_address || '',
-          latitude: r.geometry?.location?.lat() ?? null,
-          longitude: r.geometry?.location?.lng() ?? null,
-          types: r.types || []
-        }));
-        this.showPlaceDropdown = this.placePredictions.length > 0;
-      } else {
-        this.placePredictions = [];
-        this.showPlaceDropdown = false;
-      }
+      filter(v => v.length >= 2),
+      switchMap(value => this.placeLookup.find(value))
+    ).subscribe(results => {
+      this.placePredictions = results.slice(0, 5).map(r => ({
+        place_id: r.placeId,
+        name: r.name,
+        vicinity: r.vicinity || '',
+        latitude: r.lat,
+        longitude: r.lng,
+        types: r.types || []
+      }));
+      this.showPlaceDropdown = this.placePredictions.length > 0;
     });
   }
 

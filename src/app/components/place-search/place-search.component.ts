@@ -1,9 +1,8 @@
-import { AfterViewInit, Component, ElementRef, EventEmitter, Input, NgZone, OnDestroy, Output, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, Input, NgZone, OnDestroy, Output, ViewChild, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subject, Subscription } from 'rxjs';
-import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
-
-declare var google: any;
+import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
+import { PlaceLookupService, PlacePrediction } from '../../services/place-lookup.service';
 
 /**
  * "Where do you want to go?": a city / state / country search with Google's
@@ -34,13 +33,13 @@ export class PlaceSearchComponent implements AfterViewInit, OnDestroy {
   open = false;
   active = -1;   // keyboard-highlighted suggestion
 
-  private service: any = null;
   private input$ = new Subject<string>();
+  private readonly placeLookup = inject(PlaceLookupService);
   private sub: Subscription;
   private blurTimer: any;
 
   constructor(private router: Router, private zone: NgZone) {
-    this.sub = this.input$.pipe(debounceTime(250), distinctUntilChanged()).subscribe(v => this.lookup(v));
+    this.sub = this.input$.pipe(debounceTime(250), distinctUntilChanged(), switchMap(v => this.placeLookup.predictions(v))).subscribe(r => this.show(r));
   }
 
   ngAfterViewInit(): void {
@@ -111,25 +110,12 @@ export class PlaceSearchComponent implements AfterViewInit, OnDestroy {
   }
 
   /** Cities first, then states, then countries (the same as the hero search). */
-  private lookup(value: string): void {
-    if (!this.service) {
-      if (typeof google === 'undefined' || !google.maps?.places) return;
-      this.service = new google.maps.places.AutocompleteService();
-    }
-    this.service.getPlacePredictions({ input: value }, (results: any[], status: string) => {
-      this.zone.run(() => {
-        if (status !== google.maps.places.PlacesServiceStatus.OK || !results) {
-          this.predictions = [];
-          this.open = false;
-          return;
-        }
-        const allowed = ['locality', 'administrative_area_level_1', 'country'];
-        const rank = (t: string[]) => t.includes('locality') ? 1 : t.includes('administrative_area_level_1') ? 2 : t.includes('country') ? 3 : 4;
-        this.predictions = results
-          .filter(r => r.types?.some((t: string) => allowed.includes(t)))
-          .sort((a, b) => rank(a.types) - rank(b.types));
-        this.open = this.predictions.length > 0 && document.activeElement === this.field?.nativeElement;
-      });
-    });
+  private show(results: PlacePrediction[]): void {
+    const allowed = ['locality', 'administrative_area_level_1', 'country'];
+    const rank = (t: string[]) => t.includes('locality') ? 1 : t.includes('administrative_area_level_1') ? 2 : t.includes('country') ? 3 : 4;
+    this.predictions = results
+      .filter(r => r.types.some(t => allowed.includes(t)))
+      .sort((a, b) => rank(a.types) - rank(b.types));
+    this.open = this.predictions.length > 0 && document.activeElement === this.field?.nativeElement;
   }
 }

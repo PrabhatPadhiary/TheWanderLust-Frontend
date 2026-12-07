@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit, OnDestroy } from '@angular/core';
+import { Component, HostListener, OnInit, OnDestroy, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { Subscription } from 'rxjs';
@@ -8,8 +8,7 @@ import { JournalService, JournalFeedItem, vibesOf, vibeLabel } from '../../servi
 import { StoryActionsService } from '../../services/story-actions.service';
 import { JournalUploadStateService, JournalUploadState } from '../../services/journal-upload-state.service';
 import { ToastrService } from 'ngx-toastr';
-
-declare var google: any;
+import { PlaceLookupService } from '../../services/place-lookup.service';
 
 export interface TripJournal {
   id: string;
@@ -56,6 +55,7 @@ function byPopularity(a: TripJournal, b: TripJournal): number {
   standalone: false
 })
 export class CommunityComponent implements OnInit, OnDestroy {
+  private readonly placeLookup = inject(PlaceLookupService);
 
   journalSort: 'recent' | 'popular' = 'recent';
   searchQuery = '';
@@ -212,14 +212,13 @@ export class CommunityComponent implements OnInit, OnDestroy {
 
   /**
    * "Plan yours" on a story: open the story's place in the planner. The feed
-   * only has the place's name, so it's looked up (Google Places) on the click.
+   * only has the place's name, so it's looked up (through our server) on the click.
    */
   planTrip(j: TripJournal): void {
     const name = (j.destinationName || '').trim();
-    const svc = typeof google !== 'undefined' && google.maps?.places ? new google.maps.places.AutocompleteService() : null;
-    if (!name || !svc) { this.router.navigate(['/']); return; }
-    svc.getPlacePredictions({ input: name, types: ['(regions)'] }, (predictions: any[] | null) => {
-      const p = predictions?.[0];
+    if (!name) { this.router.navigate(['/']); return; }
+    this.placeLookup.predictions(name).subscribe(predictions => {
+      const p = predictions[0];
       if (p?.place_id) {
         this.router.navigate(['/destination', p.place_id], {
           state: { destinationName: p.structured_formatting?.main_text || placeName(name) },

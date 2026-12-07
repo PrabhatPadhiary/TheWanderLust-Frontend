@@ -6,11 +6,10 @@ import { AuthService } from '../../services/auth.service';
 import { AuthGateModalComponent } from '../auth-gate-modal/auth-gate-modal.component';
 import { TripResponse } from '../../services/trip.service';
 import { Subject, Subscription } from 'rxjs';
-import { debounceTime, distinctUntilChanged, filter } from 'rxjs/operators';
+import { debounceTime, distinctUntilChanged, filter, switchMap } from 'rxjs/operators';
 import { ToastrService } from 'ngx-toastr';
 import { suggestionKeys } from '../../utils/suggestion-keys';
-
-declare var google: any;
+import { PlaceLookupService } from '../../services/place-lookup.service';
 
 @Component({
   selector: 'app-navbar',
@@ -86,7 +85,7 @@ export class NavbarComponent implements OnInit, OnDestroy, AfterViewInit {
   /** Explore (the home page). */
   isHomePage = false;
   private searchSubject = new Subject<string>();
-  private autocompleteService: any;
+  private readonly placeLookup = inject(PlaceLookupService);
   private blurTimeout: any;
   private initialized = false;
   private routerSub!: Subscription;
@@ -201,41 +200,21 @@ export class NavbarComponent implements OnInit, OnDestroy, AfterViewInit {
 
   private initAutocomplete(): void {
     if (this.initialized) return;
-    if (typeof google !== 'undefined' && google.maps?.places) {
-      this.autocompleteService = new google.maps.places.AutocompleteService();
-      this.initialized = true;
-
-      this.searchSubject.pipe(
-        debounceTime(300),
-        distinctUntilChanged(),
-        filter(value => value.length >= 2)
-      ).subscribe(value => {
-        this.autocompleteService.getPlacePredictions(
-          { input: value },
-          (predictions: any[], status: string) => {
-            if (status === google.maps.places.PlacesServiceStatus.OK && predictions) {
-              const allowedTypes = ['locality', 'administrative_area_level_1', 'country'];
-              this.predictions = predictions
-                .filter((pred: any) => pred.types?.some((type: string) => allowedTypes.includes(type)))
-                .sort((a: any, b: any) => {
-                  const priority = (types: string[]) => {
-                    if (types.includes('locality')) return 1;
-                    if (types.includes('administrative_area_level_1')) return 2;
-                    if (types.includes('country')) return 3;
-                    return 4;
-                  };
-                  return priority(a.types) - priority(b.types);
-                });
-              this.showDropdown = this.predictions.length > 0;
-              this.activeIndex = -1;
-            } else {
-              this.predictions = [];
-              this.showDropdown = false;
-            }
-          }
-        );
-      });
-    }
+    this.initialized = true;
+    this.searchSubject.pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      filter(value => value.length >= 2),
+      switchMap(value => this.placeLookup.predictions(value))
+    ).subscribe(predictions => {
+      const allowed = ['locality', 'administrative_area_level_1', 'country'];
+      const rank = (t: string[]) => t.includes('locality') ? 1 : t.includes('administrative_area_level_1') ? 2 : t.includes('country') ? 3 : 4;
+      this.predictions = predictions
+        .filter(p => p.types.some(t => allowed.includes(t)))
+        .sort((a, b) => rank(a.types) - rank(b.types));
+      this.showDropdown = this.predictions.length > 0;
+      this.activeIndex = -1;
+    });
   }
 
   onSearchInput(event: Event): void {

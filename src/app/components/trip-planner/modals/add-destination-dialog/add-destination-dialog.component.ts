@@ -1,11 +1,10 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatCalendarCellClassFunction } from '@angular/material/datepicker';
 import { Subject } from 'rxjs';
-import { debounceTime, distinctUntilChanged, filter } from 'rxjs/operators';
+import { debounceTime, distinctUntilChanged, filter, switchMap } from 'rxjs/operators';
 import { suggestionKeys } from '../../../../utils/suggestion-keys';
-
-declare var google: any;
+import { PlaceLookupService } from '../../../../services/place-lookup.service';
 
 export interface AddDestinationDialogData {
   editMode: boolean;
@@ -41,7 +40,7 @@ export class AddDestinationDialogComponent {
   addDestEnd: Date | null = null;
 
   private destSearchSubject = new Subject<string>();
-  private autocompleteService: any;
+  private readonly placeLookup = inject(PlaceLookupService);
   private initialized = false;
 
   get fromDateObj(): Date | null {
@@ -85,33 +84,19 @@ export class AddDestinationDialogComponent {
 
   private initAutocomplete(): void {
     if (this.initialized) return;
-    if (typeof google !== 'undefined' && google.maps?.places) {
-      this.autocompleteService = new google.maps.places.AutocompleteService();
-      this.initialized = true;
+    this.initialized = true;
 
-      this.destSearchSubject.pipe(
-        debounceTime(300),
-        distinctUntilChanged(),
-        filter(v => v.length >= 2)
-      ).subscribe(value => {
-        this.autocompleteService.getPlacePredictions(
-          { input: value },
-          (predictions: any[], status: string) => {
-            if (status === google.maps.places.PlacesServiceStatus.OK && predictions) {
-              const allowed = ['locality', 'administrative_area_level_1', 'country'];
-              this.destSearchPredictions = predictions.filter((p: any) =>
-                p.types?.some((t: string) => allowed.includes(t))
-              );
-              this.destSearchShowDropdown = this.destSearchPredictions.length > 0;
-              this.activeIndex = -1;
-            } else {
-              this.destSearchPredictions = [];
-              this.destSearchShowDropdown = false;
-            }
-          }
-        );
-      });
-    }
+    this.destSearchSubject.pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      filter(v => v.length >= 2),
+      switchMap(value => this.placeLookup.predictions(value))
+    ).subscribe(predictions => {
+      const allowed = ['locality', 'administrative_area_level_1', 'country'];
+      this.destSearchPredictions = predictions.filter(p => p.types.some(t => allowed.includes(t)));
+      this.destSearchShowDropdown = this.destSearchPredictions.length > 0;
+      this.activeIndex = -1;
+    });
   }
 
   onSearchInput(event: Event): void {
@@ -133,24 +118,18 @@ export class AddDestinationDialogComponent {
     this.destSearchPredictions = [];
     this.destSearchShowDropdown = false;
 
-    // Fetch place details for lat/lng
-    if (typeof google !== 'undefined' && google.maps?.places) {
-      const mapDiv = document.createElement('div');
-      const placesService = new google.maps.places.PlacesService(mapDiv);
-      placesService.getDetails(
-        { placeId: prediction.place_id, fields: ['geometry', 'photos'] },
-        (place: any, status: string) => {
-          if (status === google.maps.places.PlacesServiceStatus.OK && place) {
-            this.selectedDestPrediction = {
-              ...prediction,
-              latitude: place.geometry?.location?.lat() ?? null,
-              longitude: place.geometry?.location?.lng() ?? null,
-              photoUrl: place.photos?.[0]?.getUrl({ maxWidth: 800 }) ?? null
-            };
-          }
-        }
-      );
-    }
+    // Where it is, for the map. The photo is a link to our proxy, found again
+    // by place id (Google's photos aren't stored).
+    this.placeLookup.place(prediction.place_id).subscribe(place => {
+      if (place && this.selectedDestPrediction?.place_id === prediction.place_id) {
+        this.selectedDestPrediction = {
+          ...prediction,
+          latitude: place.lat,
+          longitude: place.lng,
+          photoUrl: this.placeLookup.photoUrl(prediction.place_id)
+        };
+      }
+    });
   }
 
   onSearchKeydown(e: KeyboardEvent): void {

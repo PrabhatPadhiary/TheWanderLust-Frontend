@@ -1,11 +1,10 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Subject } from 'rxjs';
-import { debounceTime, distinctUntilChanged, filter } from 'rxjs/operators';
+import { debounceTime, distinctUntilChanged, filter, switchMap } from 'rxjs/operators';
 import { TripService, CreateTripPlaceDto, TripPlaceDetailResponse } from '../../../../services/trip.service';
 import { suggestionKeys } from '../../../../utils/suggestion-keys';
-
-declare var google: any;
+import { PlaceLookupService, FoundPlace } from '../../../../services/place-lookup.service';
 
 export interface AddPlaceModalData {
   tripId: string;
@@ -34,6 +33,7 @@ export class AddPlaceModalComponent {
   activeIndex = -1;
 
   private addPlaceSubject = new Subject<string>();
+  private readonly placeLookup = inject(PlaceLookupService);
   private initialized = false;
 
   constructor(
@@ -50,8 +50,11 @@ export class AddPlaceModalComponent {
     this.addPlaceSubject.pipe(
       debounceTime(300),
       distinctUntilChanged(),
-      filter(v => v.length >= 2)
-    ).subscribe(value => this.runSearch(value));
+      filter(v => v.length >= 2),
+      switchMap(value => this.placeLookup.find(value, {
+        lat: this.data.latitude, lng: this.data.longitude, type: this.getPlaceTypeForTab()
+      }))
+    ).subscribe(results => this.showResults(results));
   }
 
   private getCategoryForTab(): string {
@@ -60,45 +63,30 @@ export class AddPlaceModalComponent {
     return 'activity';
   }
 
-  private getPlaceTypeForTab(): string {
+  private getPlaceTypeForTab(): 'lodging' | 'restaurant' | 'tourist_attraction' {
     if (this.data.activeTab === 'stays') return 'lodging';
     if (this.data.activeTab === 'food') return 'restaurant';
     return 'tourist_attraction';
   }
 
-  private runSearch(query: string): void {
-    if (typeof google === 'undefined' || !google.maps?.places) return;
-    const mapDiv = document.createElement('div');
-    const service = new google.maps.places.PlacesService(mapDiv);
-    const request: any = { query, type: this.getPlaceTypeForTab() };
-    if (this.data.latitude && this.data.longitude) {
-      request.location = new google.maps.LatLng(this.data.latitude, this.data.longitude);
-      request.radius = 50000;
-    }
-    service.textSearch(request, (results: any[], status: string) => {
-      if (status === google.maps.places.PlacesServiceStatus.OK && results) {
-        this.addPlacePredictions = results.slice(0, 5).map(r => ({
-          place_id: r.place_id,
-          name: r.name,
-          rating: r.rating,
-          user_ratings_total: r.user_ratings_total,
-          vicinity: r.vicinity || r.formatted_address || '',
-          latitude: r.geometry?.location?.lat() ?? null,
-          longitude: r.geometry?.location?.lng() ?? null,
-          photos: r.photos,
-          types: r.types,
-          structured_formatting: {
-            main_text: r.name,
-            secondary_text: r.vicinity || r.formatted_address || ''
-          }
-        }));
-        this.addPlaceShowDropdown = this.addPlacePredictions.length > 0;
-        this.activeIndex = -1;
-      } else {
-        this.addPlacePredictions = [];
-        this.addPlaceShowDropdown = false;
+  private showResults(results: FoundPlace[]): void {
+    this.addPlacePredictions = results.slice(0, 5).map(r => ({
+      place_id: r.placeId,
+      name: r.name,
+      rating: r.rating,
+      user_ratings_total: r.userRatingsTotal,
+      vicinity: r.vicinity || '',
+      latitude: r.lat,
+      longitude: r.lng,
+      photoUrl: r.photoUrl,
+      types: r.types,
+      structured_formatting: {
+        main_text: r.name,
+        secondary_text: r.vicinity || ''
       }
-    });
+    }));
+    this.addPlaceShowDropdown = this.addPlacePredictions.length > 0;
+    this.activeIndex = -1;
   }
 
   onSearchInput(event: Event): void {
@@ -128,7 +116,7 @@ export class AddPlaceModalComponent {
     if (this.addingPlaceId) return;
     this.addingPlaceId = prediction.place_id;
 
-    const photoUrl = prediction.photos?.[0]?.getUrl?.({ maxWidth: 400 }) || null;
+    const photoUrl = prediction.photoUrl || null;
 
     const dto: CreateTripPlaceDto = {
       placeId: prediction.place_id,
