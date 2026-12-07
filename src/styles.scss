@@ -386,13 +386,24 @@ body.no-scroll {
 // <html class="in-app">). Its own screen has the header and back button, so
 // the site's navbar, footer and the like go; the page starts near the top.
 html.in-app {
+  // Website type is a size up from the app's (16px body, big headings).
+  // Every size on these pages is in rem, so a 14px root brings the whole page
+  // to the app's scale in proportion; and no auto-enlarging on rotation.
+  font-size: 87.5%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+
+  .legal {
+    line-height: 1.6;
+  }
+
   app-navbar,
   .hide-in-app {
     display: none !important;
   }
 
   .legal {
-    padding-top: 24px;
+    padding-top: 20px;
   }
 
   .a-hero {
