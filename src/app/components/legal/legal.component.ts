@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, HostListener } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 
 /**
@@ -22,10 +22,22 @@ export class LegalComponent {
   readonly LAST_UPDATED = '1 December 2026';
   readonly SUPPORT_EMAIL = 'support@wayraa.com';
 
+  /** The "Back to top" pill, once you've scrolled a screen or so down. */
+  showTop = false;
+
   doc: 'privacy' | 'terms' | 'child-safety' | 'community-guidelines';
 
   constructor(route: ActivatedRoute) {
     const doc = route.snapshot.data['doc'];
     this.doc = doc === 'terms' || doc === 'child-safety' || doc === 'community-guidelines' ? doc : 'privacy';
+  }
+
+  @HostListener('window:scroll')
+  onScroll(): void {
+    this.showTop = window.scrollY > window.innerHeight;
+  }
+
+  toTop(): void {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }
