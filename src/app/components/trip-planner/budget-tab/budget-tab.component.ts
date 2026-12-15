@@ -16,6 +16,7 @@ export interface BudgetExpense {
   amount: number;
   date: string;
   paidByMemberId: string;
+  createdByUserId?: string | null;
   paidBy: string;
   notes?: string;
 }
@@ -44,9 +45,9 @@ export class BudgetTabComponent implements OnInit, OnChanges {
   canEditExpense(exp: BudgetExpense): boolean {
     if (this.userRole === 'owner') return true;
     if (this.userRole === 'member') {
-      // Editor can only edit/delete their own expenses
+      // Editors: the expenses they paid or added (older ones: paid only)
       const currentUserId = this.authService.currentUser?.id;
-      return !!currentUserId && exp.paidByMemberId === currentUserId;
+      return !!currentUserId && (exp.paidByMemberId === currentUserId || exp.createdByUserId === currentUserId);
     }
     return false;
   }
