@@ -1649,8 +1649,12 @@
   &--liked { color: #D9481C; }
 }
 @media (max-width: 720px) {
-  .cluster-grid { grid-template-columns: 1fr; gap: 20px; }
+  // minmax(0, …): a plain 1fr grows to fit the widest thing inside a tile
+  // (the "Plan yours" badge, the glass card), which pushed tiles off the right
+  // edge of phones.
+  .cluster-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
 }
+.cluster { min-width: 0; }
 
 
 // ===== Review fixes (Nov 2026) =====

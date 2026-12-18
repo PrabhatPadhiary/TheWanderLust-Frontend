@@ -1313,3 +1313,65 @@ a.navbar-brand { color: inherit; &:focus-visible { outline: 2px solid var(--oran
   --wl-hl-radius: 12px;
   a { position: relative; &:active { background: none; } }
 }
+
+
+// ===== PHONES, signed in: the app's bottom tab bar =====
+// Floats like the destination page's bottom bar. The top bar then keeps only
+// the logo, the bell and the account, so nothing runs off the right edge.
+.phone-tabs { display: none; }
+@media (max-width: 760px) {
+  .phone-tabs {
+    position: fixed;
+    z-index: 1000;
+    left: 50%;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    translate: -50% 0;
+    width: min(calc(100vw - 24px), 460px);
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 5px;
+    border-radius: 26px;
+    background: rgba(255, 255, 255, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    box-shadow: 0 14px 36px rgba(28, 40, 51, 0.18);
+    font-family: 'Poppins', sans-serif;
+
+    a {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-width: 0;
+      height: 52px;
+      border-radius: 21px;
+      color: #5D6C79;
+      text-decoration: none;
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.2s ease, color 0.2s ease;
+
+      svg { width: 21px; height: 21px; flex: none; }
+      span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      &:active { background: rgba(28, 40, 51, 0.06); }
+      &:focus-visible { outline: 2px solid #D9481C; outline-offset: -2px; }
+    }
+    a.active { background: #1C2833; color: #fff; font-weight: 600; }
+  }
+  // Small phones (iPhone SE): tighter, so "Favourites" and "Community" fit.
+  @media (max-width: 360px) {
+    .phone-tabs { padding: 4px; a { font-size: 0.58rem; border-radius: 20px; } }
+  }
+  .phone-tabs-avatar { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
+
+  // The account pages' icon switch moves down to the bottom bar.
+  .app-navbar.app-navbar--app .app-tabs { display: none; }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+  .phone-tabs a { transition: none; }
+}

@@ -140,7 +140,7 @@ export class NavbarComponent implements OnInit, OnDestroy, AfterViewInit {
   private startBell(): void {
     if (!this.isBrowser) return;
     this.unreadSub = this.inbox.unread$.subscribe(n => this.unread = n);
-    this.authWatch = this.authService.currentUser$.subscribe(() => this.inbox.refreshUnread());
+    this.authWatch = this.authService.currentUser$.subscribe(() => { this.inbox.refreshUnread(); this.syncBodyClass(); });
     // Every 2 minutes while the tab is on screen.
     this.unreadTimer = setInterval(() => {
       if (document.visibilityState === 'visible') this.inbox.refreshUnread(true);
@@ -180,6 +180,18 @@ export class NavbarComponent implements OnInit, OnDestroy, AfterViewInit {
     if (this.isAppPage) NavbarComponent.lastPill.app = this.appIndex;
   }
 
+  /** Which bottom tab (phones) this page belongs to, or '' where the bottom bar isn't shown. */
+  phoneTab: '' | 'explore' | 'trips' | 'favourites' | 'community' | 'profile' | 'other' = '';
+
+  /**
+   * Phones, signed in: the app's bottom tab bar (Explore, My trips, Favourites,
+   * Community, Profile). Not on pages with their own bottom bar (destination,
+   * trip, tour) or while writing a story. CSS shows it only on narrow screens.
+   */
+  get showPhoneTabs(): boolean {
+    return this.isBrowser && this.phoneTab !== '' && this.authService.isLoggedIn;
+  }
+
   /** Account pages (My Trips, Favourites, My Journals, Profile, Settings): the floating bar with their own switch. */
   get isAppPage(): boolean { return !this.isLanding && !this.isDestination && !this.isTripPlanner; }
   /** Which of Explore / Favourites / My Trips / My Journals is open (-1: none, e.g. Profile). */
@@ -199,11 +211,34 @@ export class NavbarComponent implements OnInit, OnDestroy, AfterViewInit {
     this.isNotificationsPage = url.startsWith('/notifications');
     this.isStaticLandingPage = url.startsWith('/features') || url.startsWith('/pricing');
     this.isHomePage = this.navIndex === 0;
+    const path = url.split(/[?#]/)[0];
+    this.phoneTab =
+      this.isDestination || this.isTripPlanner || path.startsWith('/explore/tour') ? '' :
+      path.startsWith('/explore') ? 'explore' :
+      path.startsWith('/my-trips') ? 'trips' :
+      path.startsWith('/favourites') ? 'favourites' :
+      path === '/community' ? 'community' :
+      path === '/profile' ? 'profile' :
+      /^\/(my-stories|liked-stories|notifications|settings|traveller)(\/|$)/.test(path) ? 'other' : '';
+    this.syncBodyClass();
     this.showUserMenu = false;   // a new page closes the menu
     this.phoneMenuOpen = false;
   }
 
+  /**
+   * Room at the bottom of the page for the phone tab bar (see styles.scss).
+   * Counted across navbars: the next page's may arrive before this one leaves.
+   */
+  private static withPhoneTabs = new Set<NavbarComponent>();
+  private syncBodyClass(on = this.showPhoneTabs): void {
+    if (!this.isBrowser) return;
+    const set = NavbarComponent.withPhoneTabs;
+    on ? set.add(this) : set.delete(this);
+    document.body.classList.toggle('has-phone-tabs', set.size > 0);
+  }
+
   ngOnDestroy(): void {
+    this.syncBodyClass(false);
     this.routerSub?.unsubscribe();
     this.unreadSub?.unsubscribe();
     this.authWatch?.unsubscribe();

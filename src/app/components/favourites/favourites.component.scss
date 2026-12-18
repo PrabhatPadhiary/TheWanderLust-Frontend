@@ -44,8 +44,14 @@
   display: flex;
   gap: 8px;
   margin-bottom: 32px;
+  // Narrow phones: the chips scroll sideways instead of widening the page.
+  overflow-x: auto;
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
 
   button {
+    flex: none;
+    white-space: nowrap;
     padding: 9px 20px;
     border-radius: 25px;
     border: 1px solid #DCE3E8;

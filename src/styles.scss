@@ -506,3 +506,12 @@ html { -webkit-tap-highlight-color: transparent; }
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
   &.wb-pin--on { background: #D9481C; width: 36px; height: 36px; font-size: 16px; z-index: 1; }
 }
+
+// Phones, signed in: room for the bottom tab bar (navbar), and floating
+// buttons sit above it.
+@media (max-width: 760px) {
+  body.has-phone-tabs {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+    .write-journal-fab { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 74px) !important; }
+  }
+}
