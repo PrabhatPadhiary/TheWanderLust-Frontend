@@ -1,0 +1,18 @@
+<aside class="hsh" *ngIf="show" aria-label="Add Wayraa to your home screen">
+  <img class="hsh-icon" src="assets/images/app-icon/icon-192.png" alt="" width="44" height="44" />
+  <div class="hsh-body">
+    <strong>Put Wayraa on your home screen</strong>
+    <p>
+      Tap
+      <svg class="hsh-share" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Share">
+        <path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/>
+      </svg>
+      <b>Share</b> (on newer iPhones it's in Safari's <b>···</b> menu), then
+      <b>Add to Home Screen</b>. It opens full-screen, like an app.
+      You'll sign in once more there.
+    </p>
+  </div>
+  <button type="button" class="hsh-close" (click)="dismiss()" aria-label="Don't show again">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+  </button>
+</aside>

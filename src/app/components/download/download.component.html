@@ -19,8 +19,8 @@
     <p class="dl-meta">Version {{ VERSION }} · {{ SIZE }} · Updated {{ UPDATED }}</p>
 
     <p class="dl-note" *ngIf="isIOS">
-      You're on an iPhone. The iPhone app is coming soon; until then you can use Wayraa on
-      <a routerLink="/">wayraa.com</a> in Safari.
+      You're on an iPhone. The iPhone app is coming soon; until then you can
+      <a href="#iphone">put wayraa.com on your home screen</a>, where it opens like an app.
     </p>
     <p class="dl-note" *ngIf="!isAndroid && !isIOS">
       On a computer? Open <strong>wayraa.com/download</strong> on your Android phone to install it there.
@@ -40,9 +40,15 @@
     </p>
   </section>
 
-  <section class="dl-card dl-card--soft">
+  <section class="dl-card dl-card--soft" id="iphone">
     <h2>iPhone</h2>
-    <p>The iPhone app is on its way. Until then, everything works on <a routerLink="/">wayraa.com</a> in Safari.</p>
+    <p>The iPhone app is on its way. Until then, put Wayraa on your home screen: it opens full-screen, like an app.</p>
+    <ol>
+      <li>Open <strong>wayraa.com</strong> in Safari.</li>
+      <li>Tap <strong>Share</strong>. On newer iPhones it's in the <strong>···</strong> menu next to the address bar.</li>
+      <li>Tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
+      <li>Open Wayraa from your home screen and sign in once.</li>
+    </ol>
   </section>
 </main>
 

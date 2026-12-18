@@ -27,6 +27,7 @@ import { MagneticDirective } from './shared/motion/magnetic.directive';
 import { FavouritesComponent } from './components/favourites/favourites.component';
 import { TripPlanModalComponent } from './components/trip-planner/modals/trip-plan-modal/trip-plan-modal.component';
 import { MyTripsComponent } from './components/my-trips/my-trips.component';
+import { HomeScreenHintComponent } from './components/home-screen-hint/home-screen-hint.component';
 import { JoinTripComponent } from './components/join-trip/join-trip.component';
 import { LegalComponent } from './components/legal/legal.component';
 import { DownloadComponent } from './components/download/download.component';
@@ -78,6 +79,7 @@ import { SettingsComponent } from './components/settings/settings.component';
     ChoiceDialogComponent,
   ],
   imports: [
+    HomeScreenHintComponent,
     SharedModule,
     FormsModule,
     BrowserModule,

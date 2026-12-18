@@ -36,6 +36,7 @@
             "inlineStyleLanguage": "scss",
             "assets": [
               "src/assets",
+              "src/manifest.webmanifest",
               "src/sitemap.xml",
               "src/robots.txt",
               {

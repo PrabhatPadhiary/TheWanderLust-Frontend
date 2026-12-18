@@ -1,0 +1,52 @@
+:host { display: block; }
+
+.hsh {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 14px 14px 14px 16px;
+  background: #fff;
+  border: 1px solid #EDF0F3;
+  border-radius: 18px;
+  box-shadow: 0 4px 18px rgba(43, 63, 81, 0.08);
+  font-family: 'Poppins', sans-serif;
+  color: #1F2933;
+  text-align: left;
+}
+
+.hsh-icon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.hsh-body {
+  flex: 1;
+  min-width: 0;
+
+  strong { display: block; font-size: 0.95rem; font-weight: 600; color: #2B3F51; margin-bottom: 2px; }
+  p { margin: 0; font-size: 0.85rem; line-height: 1.5; color: #5B6A78; }
+  b { font-weight: 600; color: #1F2933; }
+}
+
+.hsh-share { vertical-align: -2px; color: #0A84FF; }
+
+.hsh-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -4px -4px 0 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #5B6A78;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  &:active { background: #EEF2F4; }
+}

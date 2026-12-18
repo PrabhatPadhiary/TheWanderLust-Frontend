@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "Wayraa",
+  "short_name": "Wayraa",
+  "description": "Plan trips together: find places, plan every day on a map and share one plan with your friends.",
+  "start_url": "/?source=homescreen",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#EEF2F4",
+  "theme_color": "#EEF2F4",
+  "lang": "en",
+  "categories": ["travel"],
+  "icons": [
+    { "src": "/assets/images/app-icon/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/images/app-icon/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/images/app-icon/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
