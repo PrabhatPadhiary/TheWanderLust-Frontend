@@ -25,6 +25,7 @@ import { TripPlanModalComponent, TripPlanModalData } from './modals/trip-plan-mo
 import { DuplicateTripComponent, DuplicateTripData, DuplicateTripResult } from './duplicate-trip/duplicate-trip.component';
 import { TripExtrasService, messageFrom } from '../../services/trip-extras.service';
 import { StoryActionsService } from '../../services/story-actions.service';
+import { AgencyCard, AgencyService, agencyContacts } from '../../services/agency.service';
 import { StayEditorComponent, StayEditorData, StayEditorResult } from './stay-editor/stay-editor.component';
 import { applyStayResult, nightsOf } from './stay-editor/stays';
 
@@ -93,12 +94,25 @@ export class TripPlannerComponent implements OnInit, OnDestroy {
 
   /** The trip's sections, shown in the navbar (like the app's tab bar). */
   get tripTabs(): { id: string; label: string; short: string; badge?: number }[] {
+    // An agency trip has no budget (the package price is fixed) and its
+    // checklist is the agency's "Things to carry".
     return [
       { id: 'overview', label: 'Overview', short: 'Overview' },
       { id: 'itinerary', label: 'Itinerary', short: 'Itinerary', badge: this.itinerary.length || undefined },
-      { id: 'budget', label: 'Budget', short: 'Budget' },
-      { id: 'checklist', label: 'Checklist', short: 'Checklist' },
+      ...(this.isAgencyTrip ? [] : [{ id: 'budget', label: 'Budget', short: 'Budget' }]),
+      this.isAgencyTrip
+        ? { id: 'checklist', label: 'Things to carry', short: 'To carry' }
+        : { id: 'checklist', label: 'Checklist', short: 'Checklist' },
     ];
+  }
+
+  /** Made by a travel agency for its customers (see AgencyController). */
+  isAgencyTrip = false;
+  /** The agency that made it, for the contact card. */
+  agency: AgencyCard | null = null;
+  get agencyContacts() { return agencyContacts(this.agency, this.tripName); }
+  get agencyInitials(): string {
+    return (this.agency?.name || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
   }
   get canEdit(): boolean { return this.currentUserRole === 'owner' || this.currentUserRole === 'member'; }
   get canInvite(): boolean { return this.currentUserRole === 'owner' || this.currentUserRole === 'member'; }  expandedFavId: string | null = null;
@@ -128,6 +142,7 @@ export class TripPlannerComponent implements OnInit, OnDestroy {
     private loaderService: LoaderService,
     private extras: TripExtrasService,
     private actions: StoryActionsService,
+    private agencies: AgencyService,
   ) {}
 
   ngOnInit(): void {
@@ -171,6 +186,9 @@ export class TripPlannerComponent implements OnInit, OnDestroy {
         this.tripService.getTrip(tripId).subscribe({
           next: (trip) => {
             this.tripName = trip.name;
+            this.isAgencyTrip = !!trip.isAgencyTrip;
+            this.agency = trip.agency || null;
+            if (this.isAgencyTrip && this.activeTab === 'budget') this.activeTab = 'overview';
             this.tripStatus = this.mapStatus(trip.status);
             this.fromDate = trip.startDate || null;
             this.toDate = trip.endDate || null;
@@ -523,9 +541,13 @@ export class TripPlannerComponent implements OnInit, OnDestroy {
 
   async openTripMenu(anchor?: HTMLElement): Promise<void> {
     if (!this.tripId || !this.currentUserRole) return;
+    // Agency accounts can switch a trip between an agency trip and a normal one.
+    const myAgency = this.isOwner ? await this.agencies.getMine().catch(() => null) : null;
     const options = [
       ...(this.isOwner ? [{ key: 'edit', label: 'Edit trip' }] : []),
-      ...(this.canInvite ? [{ key: 'invite', label: 'Invite people' }] : []),
+      ...(this.canInvite ? [{ key: 'invite', label: this.isAgencyTrip ? 'Send to customers' : 'Invite people' }] : []),
+      ...(myAgency && !this.isAgencyTrip ? [{ key: 'agency-on', label: 'Make it an agency trip' }] : []),
+      ...(this.isOwner && this.isAgencyTrip ? [{ key: 'agency-off', label: 'Make it a personal trip' }] : []),
       { key: 'copy', label: 'Use this plan again' },
       ...(!this.isOwner ? [{ key: 'leave', label: 'Leave trip', danger: true }] : []),
       ...(this.isOwner ? [{ key: 'delete', label: 'Delete trip', danger: true }] : []),
@@ -533,6 +555,7 @@ export class TripPlannerComponent implements OnInit, OnDestroy {
     const key = await this.actions.choose({ title: this.tripName || 'This trip', options }, anchor);
     if (key === 'edit') this.openEditTripModal();
     if (key === 'invite') this.openInviteModal();
+    if (key === 'agency-on' || key === 'agency-off') this.setAgencyTrip(key === 'agency-on', myAgency);
     if (key === 'copy') this.openDuplicate();
     if (key === 'leave') this.confirmLeave();
     if (key === 'delete') this.openDeleteTripConfirm();
@@ -1105,8 +1128,29 @@ export class TripPlannerComponent implements OnInit, OnDestroy {
   openInviteModal(): void {
     this.dialog.open(InviteModalComponent, {
       panelClass: 'custom-dialog-container',
-      data: { tripId: this.tripId, tripName: this.tripName || this.destination, isOwner: this.isOwner } as InviteModalData
+      data: { tripId: this.tripId, tripName: this.tripName || this.destination, isOwner: this.isOwner, isAgencyTrip: this.isAgencyTrip } as InviteModalData
     });
+  }
+
+  /** Switch to an agency trip (branded, simpler, link on) or back. Owner only. */
+  private async setAgencyTrip(on: boolean, myAgency: AgencyCard | null): Promise<void> {
+    if (!on) {
+      const ok = await this.actions.choose({
+        title: 'Make it a personal trip?',
+        message: 'Your agency stops showing on it, and Budget and Polls come back. People on it stay.',
+        options: [{ key: 'yes', label: 'Make it personal' }],
+      });
+      if (ok !== 'yes') return;
+    }
+    try {
+      const res = await this.agencies.setAgencyTrip(this.tripId, on);
+      this.isAgencyTrip = res.isAgencyTrip;
+      this.agency = res.isAgencyTrip ? myAgency : null;
+      if (this.isAgencyTrip && this.activeTab === 'budget') this.activeTab = 'overview';
+      this.toastr.success(on ? 'It\'s an agency trip. Send it to your customers from Invite.' : 'It\'s a personal trip again.');
+    } catch (err) {
+      this.toastr.error(messageFrom(err, 'Couldn\'t change the trip. Please try again.'));
+    }
   }
 
   openEditTripModal(): void {

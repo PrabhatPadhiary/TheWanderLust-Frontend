@@ -1,11 +1,15 @@
 import { Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { SeoService } from '../../services/seo.service';
 import { TripWeather, freshWeather } from '../../services/trip-extras.service';
 import { DaySkyView, skyForDay } from '../trip-planner/day-sky/day-sky.component';
+import { AuthService } from '../../services/auth.service';
+import { AgencyCard, AgencyService, agencyContacts } from '../../services/agency.service';
+import { AuthGateModalComponent } from '../auth-gate-modal/auth-gate-modal.component';
 
 declare var google: any;
 
@@ -53,6 +57,11 @@ export interface PublicItem {
 export interface PublicTrip {
   name: string;
   description: string | null;
+  isAgencyTrip?: boolean;
+  /** The agency that made it (agency trips), for the header and contact buttons. */
+  agency?: AgencyCard | null;
+  /** Agency trips: customers can join for live updates. */
+  canJoin?: boolean;
   startDate: string | null;
   endDate: string | null;
   coverPhotoUrl: string | null;
@@ -95,6 +104,12 @@ export class PublicTripComponent implements OnInit, OnDestroy {
   coverFailed = false;
   failedPhotos = new Set<string>();
   activeDay = 1;
+  logoFailed = false;
+
+  /** Signed in and on this trip: its id (offer "Open trip" instead of joining). */
+  myTripId: string | null = null;
+  joining = false;
+  joinError = '';
 
   private shareId = '';
   private weather: TripWeather | null = null;
@@ -117,6 +132,10 @@ export class PublicTripComponent implements OnInit, OnDestroy {
     private seo: SeoService,
     private zone: NgZone,
     private host: ElementRef<HTMLElement>,
+    private router: Router,
+    private dialog: MatDialog,
+    private auth: AuthService,
+    private agencies: AgencyService,
   ) {}
 
   ngOnInit(): void {
@@ -141,12 +160,13 @@ export class PublicTripComponent implements OnInit, OnDestroy {
       return;
     }
     this.seo.set({
-      title: `${this.trip.name} · Wayraa`,
+      title: `${this.trip.name} · ${this.trip.agency?.name || 'Wayraa'}`,
       description: this.summary,
       noindex: true,
     });
     this.days = this.buildDays();
     this.status = 'ready';
+    if (this.trip.canJoin) this.checkMembership();
     setTimeout(() => this.watchDays());
 
     // Weather after the plan: it only adds the day cards' sky.
@@ -155,6 +175,53 @@ export class PublicTripComponent implements OnInit, OnDestroy {
       const today = new Date().toISOString().slice(0, 10);
       this.days = this.days.map(d => ({ ...d, sky: skyForDay(this.weather, d.stop?.id, d.date, d.date === today) }));
     } catch { /* no weather, no sky */ }
+  }
+
+  // ── Live updates: join an agency trip from its link ──
+
+  private async checkMembership(): Promise<void> {
+    await this.auth.authReady;
+    if (!this.auth.isLoggedIn) return;
+    try { this.myTripId = await this.agencies.myTripFromLink(this.shareId); } catch { /* offer joining */ }
+  }
+
+  async getLiveUpdates(): Promise<void> {
+    if (this.joining) return;
+    this.joinError = '';
+    await this.auth.authReady;
+    if (!this.auth.isLoggedIn) {
+      const ref = this.dialog.open(AuthGateModalComponent, {
+        data: { heading: 'Sign in to get live updates for this trip' },
+        panelClass: 'auth-gate-dialog',
+        maxWidth: '420px',
+        width: '400px',
+      });
+      const result = await firstValueFrom(ref.afterClosed());
+      if (result?.type !== 'authenticated') return;
+    }
+    this.joining = true;
+    try {
+      const { tripId } = await this.agencies.joinFromLink(this.shareId);
+      this.myTripId = tripId;
+      this.router.navigate(['/trip-planner', tripId]);
+    } catch (err) {
+      const e = (err as HttpErrorResponse)?.error;
+      this.joinError = typeof e === 'string' && e.length < 200 ? e : 'Couldn\'t join. Please try again.';
+    } finally {
+      this.joining = false;
+    }
+  }
+
+  openMyTrip(): void {
+    if (this.myTripId) this.router.navigate(['/trip-planner', this.myTripId]);
+  }
+
+  get contacts() {
+    return agencyContacts(this.trip?.agency, this.trip?.name);
+  }
+
+  get agencyInitials(): string {
+    return (this.trip?.agency?.name || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
   }
 
   retry(): void {

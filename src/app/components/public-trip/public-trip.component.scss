@@ -71,6 +71,72 @@
   span + span::before { content: '·'; margin-right: 14px; opacity: 0.7; }
 }
 
+// ── The agency ──
+.pt-hero-agency {
+  position: absolute; top: 16px; left: 16px; z-index: 1;
+  display: inline-flex; align-items: center; gap: 8px;
+  max-width: calc(100% - 32px);
+  padding: 5px 14px 5px 5px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  font-size: 0.85rem; font-weight: 600; color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pt-agency-logo {
+  flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 52px; height: 52px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--slate); color: #fff;
+  font-weight: 700; font-size: 1rem;
+  img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+
+  &--sm { width: 28px; height: 28px; border-radius: 50%; font-size: 0.7rem; }
+}
+.pt-agency {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px;
+  margin-top: 22px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  box-shadow: var(--shadow-sm);
+}
+.pt-agency-text {
+  flex: 1 1 160px; min-width: 0;
+  display: flex; flex-direction: column;
+  strong { font-size: 1rem; overflow-wrap: anywhere; }
+  span { font-size: 0.82rem; color: var(--muted); }
+}
+.pt-agency-kicker { font-size: 0.68rem !important; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint) !important; }
+.pt-agency-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.pt-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 14px;
+  border-radius: var(--radius-full);
+  background: var(--frost);
+  font-size: 0.85rem; font-weight: 600; color: var(--ink);
+  text-decoration: none;
+  transition: background-color 0.18s ease;
+  &:hover { background: var(--frost-deep); }
+  &--wa { background: #1FA855; color: #fff; &:hover { background: #18924A; } }
+}
+
+// ── Live updates ──
+.pt-updates {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px;
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--orange-tint);
+  > div { flex: 1 1 220px; }
+  strong { font-size: 0.98rem; }
+  p { margin: 2px 0 0; font-size: 0.85rem; line-height: 1.5; color: var(--muted); }
+  .pt-btn:disabled { opacity: 0.7; cursor: default; }
+}
+.pt-updates-error { flex-basis: 100%; margin: 0 !important; color: var(--error) !important; }
+
 // ── Route and description ──
 .pt-route {
   list-style: none;
@@ -314,6 +380,11 @@
   text-align: center;
 
   p { margin: 6px 0 18px; font-size: 0.9rem; line-height: 1.55; }
+}
+.pt-footer--quiet {
+  padding: 22px 18px 28px;
+  text-align: center;
+  a { font-size: 0.8rem; color: rgba(255, 255, 255, 0.75); text-decoration: none; &:hover { color: #fff; } }
 }
 .pt-brand {
   font-family: var(--font-display);

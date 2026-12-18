@@ -34,7 +34,7 @@
     <!-- Header -->
     <div class="cl-header">
       <div class="cl-header-left">
-        <h2>Checklist</h2>
+        <h2>{{ title }}</h2>
         <p class="cl-meta">{{ tripName }} · {{ destination }} <span *ngIf="fromDate"> · {{ fromDate | date:'MMM d' }}<span *ngIf="toDate">–{{ toDate | date:'MMM d' }}</span></span></p>
       </div>
       <div class="cl-head-actions" *ngIf="canEdit">

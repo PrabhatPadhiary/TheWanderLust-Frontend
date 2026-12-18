@@ -282,3 +282,19 @@
     &.danger { color: var(--error, #C8352B); }
   }
 }
+
+.invite-wa-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin-top: 10px; padding: 11px 16px;
+  border-radius: 999px;
+  background: #1FA855; color: #fff;
+  font-size: 0.88rem; font-weight: 600; text-decoration: none;
+  &:hover { background: #18924A; }
+}
+// Agency trip: the customer link is first, so it needs no rule above it.
+.invite-body > .invite-public:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.invite-colleague-wrap {
+  margin-top: 22px; padding-top: 18px;
+  border-top: 1px solid var(--slate-pale, #DCE3E8);
+}
+.invite-colleague { margin: 0 0 10px; font-size: 0.88rem; font-weight: 600; color: var(--ink, #1C2833); }

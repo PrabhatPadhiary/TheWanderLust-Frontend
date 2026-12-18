@@ -1,3 +1,4 @@
+import { AgencyCard } from './agency.service';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, BehaviorSubject } from 'rxjs';
@@ -243,6 +244,10 @@ export interface TripResponse {
   memberCount?: number;
   /** Trip list only: how far the plan got, and what was spent. */
   summary?: { plannedDays?: number; itineraryItems?: number; spent?: number } | null;
+  /** Made by a travel agency for its customers: simpler (no budget or polls). */
+  isAgencyTrip?: boolean;
+  /** Trip detail only: the agency that made it (agency trips). */
+  agency?: AgencyCard | null;
 }
 
 export interface ItineraryItemResponse {

@@ -9,6 +9,8 @@ export interface InviteModalData {
   tripName: string;
   /** The owner can replace a link (the old one stops working). */
   isOwner?: boolean;
+  /** An agency trip: "Send to customers" (the web page link) comes first. */
+  isAgencyTrip?: boolean;
 }
 
 /**
@@ -102,12 +104,21 @@ export class InviteModalComponent implements OnInit {
     });
   }
 
+  /** WhatsApp with the message ready (agencies mostly send trips there). */
+  get publicWhatsAppUrl(): string {
+    if (!this.publicUrl) return '';
+    const text = `${this.data.tripName}: your day-by-day trip plan. ${this.publicUrl}`;
+    return `https://wa.me/?text=${encodeURIComponent(text)}`;
+  }
+
   sharePublic(): void {
     if (!this.publicUrl || !navigator.share) return;
     navigator.share({ title: this.data.tripName, text: `${this.data.tripName}: the day-by-day plan`, url: this.publicUrl }).catch(() => {});
   }
 
   ngOnInit(): void {
+    // Agency trips: colleagues join as editors (customers use the web page link).
+    if (this.data.isAgencyTrip) this.selectedRole = 'member';
     this.loadPublicLink();
     this.extras.getShareLinks(this.data.tripId)
       .then(l => { this.links = l; this.drawQr(); })

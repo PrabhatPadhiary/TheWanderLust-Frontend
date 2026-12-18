@@ -30,6 +30,73 @@
     </div>
   </section>
 
+  <!-- Travel agency: a business profile on this account (its trips show it) -->
+  <section>
+    <h2>Travel agency</h2>
+    <div class="group agency">
+      <div class="list-row muted" *ngIf="agencyLoading">Loading…</div>
+
+      <!-- Not an agency yet -->
+      <div class="agency-intro" *ngIf="!agencyLoading && !agency && !agencyEditing">
+        <p><strong>Run a travel agency?</strong> Send customers a link instead of a PDF: your logo and contact on the plan, live updates, and no app needed.</p>
+        <button class="pill-btn primary" (click)="editAgency()">Set up agency profile</button>
+      </div>
+
+      <!-- The profile -->
+      <div class="agency-card" *ngIf="!agencyLoading && agency && !agencyEditing">
+        <div class="agency-logo">
+          <img *ngIf="agency.logoUrl" [src]="agency.logoUrl" alt="">
+          <span *ngIf="!agency.logoUrl">{{ initials(agency.name) }}</span>
+        </div>
+        <div class="agency-text">
+          <strong>{{ agency.name }}</strong>
+          <span *ngIf="agency.city">{{ agency.city }}</span>
+          <span class="agency-contacts">
+            <ng-container *ngIf="agency.phone">{{ agency.phone }}</ng-container>
+            <ng-container *ngIf="agency.whatsApp"> · WhatsApp +{{ agency.whatsApp }}</ng-container>
+          </span>
+        </div>
+        <button class="pill-btn" (click)="editAgency()">Edit</button>
+      </div>
+      <p class="agency-note" *ngIf="!agencyLoading && agency && !agencyEditing">
+        New trips you create are agency trips: your logo and contact on their link, and customers can join for live updates.
+      </p>
+
+      <!-- Edit -->
+      <form class="agency-form" *ngIf="agencyEditing" (ngSubmit)="saveAgency()">
+        <div class="logo-row" *ngIf="agency">
+          <div class="agency-logo">
+            <img *ngIf="agency.logoUrl" [src]="agency.logoUrl" alt="">
+            <span *ngIf="!agency.logoUrl">{{ initials(agency.name) }}</span>
+          </div>
+          <label class="pill-btn">
+            {{ logoBusy ? 'Uploading…' : agency.logoUrl ? 'Change logo' : 'Add logo' }}
+            <input type="file" accept="image/png,image/jpeg,image/webp" (change)="pickLogo($event)" [disabled]="logoBusy" hidden>
+          </label>
+          <button type="button" class="text-btn" *ngIf="agency.logoUrl && !logoBusy" (click)="removeLogo()">Remove</button>
+        </div>
+        <p class="agency-note" *ngIf="!agency">You can add your logo after saving.</p>
+
+        <label>Agency name *<input name="name" [(ngModel)]="agencyForm.name" maxlength="80" required placeholder="e.g. Himalayan Trails"></label>
+        <label>Based in<input name="city" [(ngModel)]="agencyForm.city" maxlength="80" placeholder="e.g. Manali, Himachal Pradesh"></label>
+        <div class="two">
+          <label>Phone<input name="phone" [(ngModel)]="agencyForm.phone" maxlength="30" inputmode="tel" placeholder="+91 98765 43210"></label>
+          <label>WhatsApp<input name="whatsApp" [(ngModel)]="agencyForm.whatsApp" maxlength="20" inputmode="tel" placeholder="+91 98765 43210"></label>
+        </div>
+        <div class="two">
+          <label>Email<input name="email" [(ngModel)]="agencyForm.email" maxlength="120" type="email" placeholder="hello@agency.com"></label>
+          <label>Website<input name="website" [(ngModel)]="agencyForm.website" maxlength="200" placeholder="agency.com"></label>
+        </div>
+        <p class="error" *ngIf="agencyError">{{ agencyError }}</p>
+        <div class="form-actions">
+          <button type="submit" class="pill-btn primary" [disabled]="agencySaving || !agencyForm.name.trim()">{{ agencySaving ? 'Saving…' : 'Save' }}</button>
+          <button type="button" class="pill-btn" (click)="agencyEditing = false" [disabled]="agencySaving">Cancel</button>
+          <button type="button" class="text-btn danger" *ngIf="agency" (click)="removeAgency()" [disabled]="agencySaving">Switch back to a personal account</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
   <!-- Privacy and safety -->
   <section>
     <h2>Privacy and safety</h2>

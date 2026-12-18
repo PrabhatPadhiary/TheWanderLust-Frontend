@@ -15,6 +15,8 @@ import { TripExtrasService, OtherTripChecklistItem } from '../../../services/tri
 })
 export class ChecklistTabComponent implements OnInit, OnChanges {
   @Input() tripId: string = '';
+  /** "Checklist", or "Things to carry" on an agency trip. */
+  @Input() title = 'Checklist';
   @Input() tripName: string = '';
   @Input() destination: string = '';
   @Input() fromDate: string | null = null;
