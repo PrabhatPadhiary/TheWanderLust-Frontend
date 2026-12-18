@@ -4,7 +4,7 @@ import { ToastrService } from 'ngx-toastr';
 import {
   TripService,
   TripMemberResponse,
-  TripExpenseResponse
+  TripExpenseResponse, SplitMode, SplitValue
 } from '../../../services/trip.service';
 import { AuthService } from '../../../services/auth.service';
 import { AddExpenseModalComponent } from './add-expense-modal/add-expense-modal.component';
@@ -19,6 +19,9 @@ export interface BudgetExpense {
   createdByUserId?: string | null;
   paidBy: string;
   notes?: string;
+  splitWith?: string[];
+  splitMode?: SplitMode;
+  splitValues?: SplitValue[] | null;
 }
 
 @Component({
@@ -38,6 +41,9 @@ export class BudgetTabComponent implements OnInit, OnChanges {
   @Input() initialCurrency: string | null = null;
   @Input() userRole: 'owner' | 'member' | 'viewer' = 'viewer';
   @Output() budgetChanged = new EventEmitter<{ totalBudget: number; currency: string }>();
+
+  /** Bumped when an expense changes, so Settle up reloads its balances. */
+  balancesKey = 0;
 
   get isOwner(): boolean { return this.userRole === 'owner'; }
   get canEdit(): boolean { return this.userRole === 'owner' || this.userRole === 'member'; }
@@ -156,7 +162,11 @@ export class BudgetTabComponent implements OnInit, OnChanges {
       date: e.date ? e.date.split('T')[0] : '',
       paidByMemberId: e.paidByMemberId,
       paidBy: e.paidByName,
-      notes: e.notes
+      notes: e.notes,
+      createdByUserId: e.createdByUserId,
+      splitWith: e.splitWith,
+      splitMode: e.splitMode,
+      splitValues: e.splitValues,
     };
   }
 
@@ -282,6 +292,7 @@ export class BudgetTabComponent implements OnInit, OnChanges {
     dialogRef.afterClosed().subscribe((result: { expense: any; action: string } | undefined) => {
       if (!result) return;
       this.expenses.push(this.mapExpense(result.expense));
+      this.balancesKey++;
       this.toastr.success('Expense added');
     });
   }
@@ -302,6 +313,7 @@ export class BudgetTabComponent implements OnInit, OnChanges {
       if (!result) return;
       const idx = this.expenses.findIndex(e => e.id === exp.id);
       if (idx > -1) this.expenses[idx] = this.mapExpense(result.expense);
+      this.balancesKey++;
       this.toastr.success('Expense updated');
     });
   }
@@ -312,6 +324,7 @@ export class BudgetTabComponent implements OnInit, OnChanges {
     this.expenses = this.expenses.filter(e => e.id !== exp.id);
     this.tripService.deleteExpense(this.tripId, exp.id).subscribe({
       next: () => {
+        this.balancesKey++;
         this.toastr.success(`${exp.title} removed`);
       },
       error: () => {

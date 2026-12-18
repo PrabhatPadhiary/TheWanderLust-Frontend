@@ -2375,7 +2375,7 @@
   padding: 26px 28px;
   background: linear-gradient(150deg, #2B3F51 0%, #1C2833 70%);
   box-shadow: 0 20px 50px rgba(28, 40, 51, 0.22);
-  .section-card-header h3 { font-family: var(--font-display, 'Playfair Display', Georgia, serif); font-size: 1.9rem; line-height: 1.1; }
+  .section-card-header h3 { font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 1.6rem; line-height: 1.2; letter-spacing: -0.01em; } // like the app's trip name
   .trip-meta-row { flex-wrap: wrap; row-gap: 14px; }
 }
 
@@ -2399,13 +2399,13 @@
 
 @media (max-width: 1100px) {
   .tab-content--overview {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr); // never wider than the screen
     .dest-split-right { grid-column: 1; grid-row: auto; order: 3; position: relative; height: 420px; min-height: 0; }
   }
 }
 @media (max-width: 900px) {
   .main-content { padding: 12px 16px 120px; }
-  .section-card .section-card-header h3 { font-size: 1.5rem; }
+  .section-card .section-card-header h3 { font-size: 1.4rem; }
 }
 
 
@@ -2476,4 +2476,93 @@
   border: none; border-top: 1px solid #EDF0F2; background: none; cursor: pointer;
   font-family: inherit; font-size: 0.84rem; font-weight: 600; color: #B93D17;
   &:hover { text-decoration: underline; }
+}
+
+// ── Phones ──
+@media (max-width: 600px) {
+  .main-content { padding: 10px 12px calc(120px + env(safe-area-inset-bottom, 0px)); }
+
+  // Trip card: the name gets the full width; Invite and the status sit under it.
+  .section-card {
+    padding: 22px 20px;
+    border-radius: 24px;
+    .section-card-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+      h3 { font-size: 1.35rem; overflow-wrap: anywhere; }
+    }
+  }
+  .trip-meta-divider { display: none; }
+
+  .trip-stat-cards { gap: 10px; }
+  .stat-card {
+    padding: 14px 16px;
+    border-radius: 18px;
+    .stat-card-value { font-size: 1.5rem; }
+  }
+
+  .glance-card { padding: 18px 16px 14px; }
+  .glance-item { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+
+  // No tall empty box under a short places list.
+  .dest-detail-panel { min-height: 0; }
+  .tab-content--overview .dest-split-right { height: 320px; border-radius: 20px; }
+}
+
+// ── Stays: nights on the card, "Add your own stay" ──
+.dest-stay-nights {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin-top: 6px;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #FFF1E8;
+  color: #9A3A12;
+  font: 600 0.74rem 'Poppins', sans-serif;
+  text-align: left;
+  cursor: pointer;
+  &--unset { background: #F1F4F6; color: #2B3F51; }
+}
+.dest-detail-add-btn--own {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: #fff;
+  color: #2B3F51;
+  text-align: left;
+  box-shadow: inset 0 0 0 1.5px #C9D3DB;
+  &:hover { background: #F6F8F9; transform: none; }
+}
+.dest-own-text { display: flex; flex-direction: column; gap: 1px; strong { font-weight: 600; } }
+.dest-detail-add-hint { font-weight: 400; font-size: 0.74rem; color: #7B8A97; }
+
+// ── Main destination ──
+.dest-capsule-main {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: 2px;
+}
+.dest-make-main {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #F1F4F6;
+  color: #2B3F51;
+  font: 600 0.74rem 'Poppins', sans-serif;
+  cursor: pointer;
+  &:hover { background: #E6EBEF; }
 }

@@ -1,0 +1,71 @@
+// The day's sky in the Itinerary: a weather-tinted banner, like the app's day card.
+
+:host { display: block; }
+
+.sky {
+  position: relative;
+  overflow: hidden;
+  margin: 0 0 12px;
+  padding: 16px 18px 12px;
+  border-radius: 20px;
+  color: #fff;
+  font-family: 'Poppins', sans-serif;
+  isolation: isolate;
+}
+
+// A soft sun and drifting clouds, behind everything; still with reduced motion.
+.sky-sun {
+  position: absolute;
+  right: -30px;
+  top: -40px;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 236, 170, 0.55), rgba(255, 236, 170, 0) 65%);
+  z-index: -1;
+}
+.sky-cloud {
+  position: absolute;
+  height: 34px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  filter: blur(2px);
+  z-index: -1;
+  animation: sky-drift 48s linear infinite;
+  &--a { width: 130px; top: 12px; left: 40%; }
+  &--b { width: 90px; top: 54px; left: 8%; animation-duration: 64s; animation-delay: -20s; opacity: 0.8; }
+}
+.sky--night .sky-cloud { background: rgba(255, 255, 255, 0.08); }
+@keyframes sky-drift {
+  from { transform: translateX(-60px); }
+  to { transform: translateX(60px); }
+}
+@media (prefers-reduced-motion: reduce) { .sky-cloud { animation: none; } }
+
+.sky-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sky-icon { flex-shrink: 0; color: #fff; }
+.sky-text { display: flex; flex-direction: column; min-width: 0; }
+.sky-kicker {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.85;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sky-line { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 10px; }
+.sky-big { font-size: 1.75rem; font-weight: 700; line-height: 1.15; }
+.sky-detail { font-size: 0.84rem; font-weight: 500; opacity: 0.95; }
+
+.sky-credit {
+  display: block;
+  margin-top: 8px;
+  font: 11px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: rgba(255, 255, 255, 0.78);
+}

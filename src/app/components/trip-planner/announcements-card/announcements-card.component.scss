@@ -1,0 +1,256 @@
+// Announcements on the trip's Overview: a white card like its neighbours,
+// the newest note on warm paper.
+
+:host { display: block; }
+
+.ann-card {
+  background: #fff;
+  border-radius: 22px;
+  padding: 20px 22px;
+  box-shadow: 0 8px 24px rgba(43, 63, 81, 0.07);
+  font-family: 'Poppins', sans-serif;
+  color: #1C2833;
+}
+
+.ann-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+
+  h3 { margin: 0; font-size: 1.05rem; font-weight: 700; }
+}
+
+.ann-post-btn, .ann-btn, .ann-starts button, .ann-codes button, .ann-row-actions button, .ann-more {
+  font-family: 'Poppins', sans-serif;
+  cursor: pointer;
+}
+
+.ann-post-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #1C2833;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+// ── Composer ──
+.ann-compose {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+
+  textarea {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 92px;
+    padding: 12px 14px;
+    border: 1px solid #DCE3E8;
+    border-radius: 14px;
+    font: 0.92rem/1.5 'Poppins', sans-serif;
+    color: #1C2833;
+    resize: vertical;
+    outline: none;
+    &:focus { border-color: #2B3F51; }
+  }
+}
+.ann-compose-foot { display: flex; align-items: center; gap: 8px; }
+.ann-count { margin-right: auto; font-size: 0.74rem; color: #7B8A97; }
+.ann-count--over { color: #C0392B; font-weight: 600; }
+.ann-compose-note { margin: 0; font-size: 0.74rem; color: #7B8A97; }
+
+.ann-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+
+  &--primary { background: #D9481C; color: #fff; &:disabled { opacity: 0.45; cursor: default; } }
+  &--ghost { background: #F1F4F6; color: #2B3F51; }
+}
+
+// ── Empty (owner) ──
+.ann-empty p { margin: 0 0 12px; font-size: 0.84rem; line-height: 1.5; color: #5B6B79; }
+.ann-starts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  button {
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid #DCE3E8;
+    border-radius: 999px;
+    background: #fff;
+    color: #2B3F51;
+    font-size: 0.8rem;
+    font-weight: 500;
+  }
+  .ann-starts-own { border-style: dashed; }
+}
+
+// ── The newest: pinned, on warm paper ──
+.ann-pinned {
+  padding: 14px 16px 12px;
+  border-radius: 16px;
+  background: #FFF6EC;
+}
+.ann-pinned-top { display: flex; align-items: center; gap: 8px; min-height: 22px; }
+.ann-pin { display: inline-flex; color: #D9481C; }
+.ann-new {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #D9481C;
+  color: #fff;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ann-menu {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-right: -8px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #8A6A4A;
+  cursor: pointer;
+  @media (hover: hover) { &:hover { background: rgba(217, 72, 28, 0.08); } }
+}
+
+.ann-text {
+  margin: 6px 0 0;
+  font-size: 1.02rem;
+  line-height: 1.55;
+  font-weight: 500;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.ann-text a, .ann-row-text a { color: #B23C14; text-decoration: underline; text-underline-offset: 2px; }
+.ann-time { font-weight: 700; color: #1C2833; }
+
+.ann-codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+
+  button {
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid rgba(217, 72, 28, 0.3);
+    border-radius: 999px;
+    background: #fff;
+    color: #B23C14;
+    font-size: 0.76rem;
+    font-weight: 600;
+  }
+  .ann-code--done { background: #E8F6EE; border-color: #8FD0AC; color: #2E7D52; }
+}
+
+.ann-by {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 0.76rem;
+  color: #7B6A5A;
+}
+.ann-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #D9481C;
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 700;
+  img { width: 100%; height: 100%; object-fit: cover; }
+}
+
+// ── Earlier ──
+.ann-earlier {
+  margin-top: 14px;
+
+  h4 {
+    margin: 0 0 6px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #7B8A97;
+  }
+}
+.ann-row + .ann-row { border-top: 1px solid #EEF1F3; }
+.ann-row-main {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: 0.86rem/1.45 'Poppins', sans-serif;
+  color: #2B3F51;
+  cursor: pointer;
+}
+.ann-row-text {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ann-row--open .ann-row-text { white-space: pre-line; overflow: visible; overflow-wrap: anywhere; }
+.ann-row-when { flex-shrink: 0; font-size: 0.74rem; color: #A0ACB6; }
+.ann-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 0 10px;
+
+  button {
+    min-height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: #F1F4F6;
+    color: #2B3F51;
+    font-size: 0.76rem;
+    font-weight: 600;
+  }
+  .ann-danger { color: #C0392B; }
+}
+.ann-more {
+  margin-top: 4px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: #B23C14;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .ann-card { padding: 18px 16px; border-radius: 20px; }
+  .ann-compose-foot { flex-wrap: wrap; }
+}

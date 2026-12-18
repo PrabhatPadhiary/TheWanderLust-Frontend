@@ -1,25 +1,25 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { NavHistoryService } from '../../services/nav-history.service';
+import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
-import { AccountService, MyProfile } from '../../services/account.service';
+import { NavHistoryService } from '../../services/nav-history.service';
+import { AccountService, BIO_MAX, MyProfile } from '../../services/account.service';
 import { AuthService } from '../../services/auth.service';
 import { TripService, TripResponse } from '../../services/trip.service';
+import { PeopleService, StoryCard } from '../../services/people.service';
+import { StoryActionsService } from '../../services/story-actions.service';
+import { Rank, rankFromProfile } from '../../utils/ranks';
+import { StoryPlace, placesOf, storyPlaces, vibeIcon, vibeLabel } from '../../utils/traveller';
+import { RankSheetComponent } from '../people/rank-sheet.component';
 
-// Traveller titles, earned by the number of trips (as in the app).
-const LEVELS = [
-  { title: 'Wanderer', from: 0 },
-  { title: 'Explorer', from: 2 },
-  { title: 'Voyager', from: 6 },
-  { title: 'Globetrotter', from: 11 },
-];
+const PROFILE_STORIES = 6;
 
 /**
- * Profile — about you, like the app's: a "travel passport" card (the drawn
- * countryside with your traveller title between its layers and the windmill
- * turning in front of it), your photo and name, your stats, your next trip,
- * and links to your trips, stories and favourites. Account security,
- * privacy and the rest are in Settings.
+ * Profile: about you, like the app's. Your cover photo (else the drawn
+ * countryside), photo, name, rank, email, "exploring since" and bio; travel
+ * stats; your journey through the ranks; the next trip; then what others see
+ * on your public profile: travel style, where you've been and your stories.
+ * Account and the rest are in Settings.
  */
 @Component({
   selector: 'app-profile',
@@ -28,29 +28,42 @@ const LEVELS = [
   standalone: false,
 })
 export class ProfileComponent implements OnInit {
+  private account = inject(AccountService);
+  auth = inject(AuthService);
+  private trips = inject(TripService);
+  private people = inject(PeopleService);
+  private actions = inject(StoryActionsService);
+  private router = inject(Router);
+  private toastr = inject(ToastrService);
+  private dialog = inject(MatDialog);
+  private navHistory = inject(NavHistoryService);
+
+  @ViewChild('photoInput') photoInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('coverInput') coverInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('journey') journey?: ElementRef<HTMLElement>;
+
   me: MyProfile | null = null;
+  rank: Rank | null = null;
   nextTrip: TripResponse | null = null;
+  stories: StoryCard[] = [];
+  places: StoryPlace[] = [];
+  vibes: string[] = [];
+  active: string | null = null;
   loading = true;
   error = '';
+
   photoBusy = false;
+  coverBusy = false;
+  coverFailed = false;
   editingName = false;
   nameDraft = '';
   savingName = false;
-  showLevels = false;
-  readonly levels = LEVELS;
+  editingBio = false;
+  bioDraft = '';
+  savingBio = false;
+  readonly bioMax = BIO_MAX;
 
-  private readonly navHistory = inject(NavHistoryService);
-
-  /** Back to wherever you came from; Explore if you opened Profile straight from a link. */
   back(): void { this.navHistory.back('/'); }
-
-  constructor(
-    private account: AccountService,
-    public auth: AuthService,
-    private trips: TripService,
-    private router: Router,
-    private toastr: ToastrService,
-  ) {}
 
   async ngOnInit(): Promise<void> {
     await this.auth.authReady;
@@ -62,10 +75,21 @@ export class ProfileComponent implements OnInit {
   }
 
   load(): void {
-    this.loading = true;
+    this.loading = !this.me;
     this.error = '';
     this.account.getMe().subscribe({
-      next: (me) => { this.me = me; this.loading = false; },
+      next: (me) => {
+        this.me = me;
+        this.rank = rankFromProfile(me.rank);
+        this.loading = false;
+        // What others see: your public stories, stamps and travel style.
+        this.people.traveller(me.id).then(p => {
+          this.stories = p?.stories || [];
+          const s = storyPlaces(this.stories);
+          this.places = s.places;
+          this.vibes = s.vibes;
+        }).catch(() => {});
+      },
       error: () => { this.error = 'Couldn\'t load your profile. Please try again.'; this.loading = false; },
     });
     this.trips.getAllTrips(true).subscribe({
@@ -92,27 +116,34 @@ export class ProfileComponent implements OnInit {
   get photo(): string | null { return this.me?.photoUrl || this.auth.currentUser?.photoUrl || null; }
   get since(): string {
     return this.me?.createdAt
-      ? new Date(this.me.createdAt).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+      ? new Date(this.me.createdAt).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })
       : '';
   }
-
-  get level() {
-    const n = this.me?.stats.trips || 0;
-    let i = 0;
-    LEVELS.forEach((l, idx) => { if (n >= l.from) i = idx; });
-    return { ...LEVELS[i], next: LEVELS[i + 1] || null, toNext: LEVELS[i + 1] ? LEVELS[i + 1].from - n : 0 };
+  get statTiles() {
+    const s = this.me?.stats;
+    if (!s) return [];
+    return [
+      { icon: '🗺️', value: s.trips, label: s.trips === 1 ? 'Trip' : 'Trips' },
+      { icon: '🧭', value: s.destinations, label: s.destinations === 1 ? 'Destination' : 'Destinations' },
+      { icon: '🔖', value: s.placesSaved, label: 'Saved spots' },
+      { icon: '♥', value: s.favourites, label: s.favourites === 1 ? 'Favourite' : 'Favourites' },
+    ];
   }
-  levelRange(i: number): string {
-    const next = LEVELS[i + 1];
-    return next ? `${LEVELS[i].from}–${next.from - 1} trips` : `${LEVELS[i].from}+ trips`;
+  get shownStories(): StoryCard[] {
+    const a = this.active;
+    const list = a ? this.stories.filter(s => placesOf(s).some(p => p.toLowerCase() === a)) : this.stories;
+    return list.slice(0, PROFILE_STORIES);
   }
+  get activeLabel(): string { return this.places.find(p => p.key === this.active)?.label || ''; }
+  vibeIcon(v: string): string { return vibeIcon(v); }
+  vibeLabel(v: string): string { return vibeLabel(v); }
 
   get nextLabel(): string {
     const t = this.nextTrip;
     if (!t?.startDate) return '';
     const today = new Date(); today.setHours(0, 0, 0, 0);
     const days = Math.round((+new Date(t.startDate) - +today) / 86400000);
-    if (days <= 0) return 'Happening now';
+    if (days <= 0 || (t.status || '').toLowerCase() === 'in_progress') return 'Happening now';
     return days === 1 ? 'Tomorrow' : `In ${days} days`;
   }
   get nextDates(): string {
@@ -122,26 +153,76 @@ export class ProfileComponent implements OnInit {
     return t.endDate ? `${f(t.startDate)} – ${f(t.endDate)}` : f(t.startDate);
   }
 
+  // ── Ranks ──
+  openRank(show: number | 'how'): void {
+    if (!this.rank) return;
+    this.dialog.open(RankSheetComponent, { data: { rank: this.rank, show }, maxWidth: '440px', width: '440px', panelClass: 'rank-sheet-dialog' });
+  }
+  scrollToJourney(): void {
+    this.journey?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   // ── Photo ──
+  async photoMenu(anchor: HTMLElement): Promise<void> {
+    if (!this.photo) { this.photoInput?.nativeElement.click(); return; }
+    const key = await this.actions.choose({
+      title: 'Profile photo',
+      options: [{ key: 'change', label: 'Change photo' }, { key: 'remove', label: 'Remove photo', danger: true }],
+    }, anchor);
+    if (key === 'change') this.photoInput?.nativeElement.click();
+    if (key === 'remove') this.removePhoto();
+  }
   onPhotoPicked(e: Event): void {
-    const input = e.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
+    const file = this.pickedImage(e, 8);
     if (!file) return;
-    if (!file.type.startsWith('image/')) { this.toastr.error('Please choose an image.'); return; }
-    if (file.size > 8 * 1024 * 1024) { this.toastr.error('That photo is too big (8 MB max).'); return; }
     this.photoBusy = true;
     this.account.uploadPhoto(file).subscribe({
       next: (r) => { if (this.me) this.me.photoUrl = r.photoUrl; this.photoBusy = false; },
-      error: (err) => { this.photoBusy = false; this.toastr.error(err?.error || 'Couldn\'t update your photo.'); },
+      error: (err) => { this.photoBusy = false; this.toastr.error(typeof err?.error === 'string' ? err.error : 'Couldn\'t update your photo.'); },
     });
   }
-  removePhoto(): void {
+  private removePhoto(): void {
     this.photoBusy = true;
     this.account.removePhoto().subscribe({
       next: () => { if (this.me) this.me.photoUrl = null; this.photoBusy = false; },
       error: () => { this.photoBusy = false; this.toastr.error('Couldn\'t remove your photo.'); },
     });
+  }
+
+  // ── Cover ──
+  async coverMenu(anchor: HTMLElement): Promise<void> {
+    if (!this.me?.coverPhotoUrl) { this.coverInput?.nativeElement.click(); return; }
+    const key = await this.actions.choose({
+      title: 'Cover photo',
+      options: [{ key: 'change', label: 'Change cover photo' }, { key: 'remove', label: 'Remove cover photo', danger: true }],
+    }, anchor);
+    if (key === 'change') this.coverInput?.nativeElement.click();
+    if (key === 'remove') {
+      this.coverBusy = true;
+      this.account.removeCover().subscribe({
+        next: () => { if (this.me) this.me.coverPhotoUrl = null; this.coverBusy = false; },
+        error: () => { this.coverBusy = false; this.toastr.error('Couldn\'t remove your cover photo.'); },
+      });
+    }
+  }
+  onCoverPicked(e: Event): void {
+    const file = this.pickedImage(e, 10);
+    if (!file) return;
+    this.coverBusy = true;
+    this.account.uploadCover(file).subscribe({
+      next: (r) => { if (this.me) this.me.coverPhotoUrl = r.coverPhotoUrl; this.coverFailed = false; this.coverBusy = false; },
+      error: (err) => { this.coverBusy = false; this.toastr.error(typeof err?.error === 'string' ? err.error : 'Couldn\'t update your cover photo.'); },
+    });
+  }
+
+  private pickedImage(e: Event, maxMb: number): File | null {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0] || null;
+    input.value = '';
+    if (!file) return null;
+    if (!file.type.startsWith('image/')) { this.toastr.error('Please choose an image.'); return null; }
+    if (file.size > maxMb * 1024 * 1024) { this.toastr.error(`That photo is too big (${maxMb} MB max).`); return null; }
+    return file;
   }
 
   // ── Name ──
@@ -152,7 +233,18 @@ export class ProfileComponent implements OnInit {
     this.savingName = true;
     this.account.updateName(name).subscribe({
       next: (u) => { if (this.me) this.me.name = u.name; this.editingName = false; this.savingName = false; },
-      error: (err) => { this.savingName = false; this.toastr.error(err?.error || 'Couldn\'t save your name.'); },
+      error: (err) => { this.savingName = false; this.toastr.error(typeof err?.error === 'string' ? err.error : 'Couldn\'t save your name.'); },
+    });
+  }
+
+  // ── Bio ──
+  startEditBio(): void { this.bioDraft = this.me?.bio || ''; this.editingBio = true; }
+  saveBio(): void {
+    if (this.savingBio) return;
+    this.savingBio = true;
+    this.account.updateBio(this.bioDraft.trim()).subscribe({
+      next: (r) => { if (this.me) this.me.bio = r.bio; this.editingBio = false; this.savingBio = false; },
+      error: (err) => { this.savingBio = false; this.toastr.error(typeof err?.error === 'string' ? err.error : 'Couldn\'t save your bio.'); },
     });
   }
 

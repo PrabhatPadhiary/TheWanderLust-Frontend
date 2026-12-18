@@ -867,3 +867,12 @@ button.jd-place-chip {
 
   &:hover { background: #E8EDF0; color: #2B3F51; }
 }
+
+// Authors and commenters open their profile.
+a.jd-avatar, a.jd-author-name, .jd-comment-author { text-decoration: none; color: inherit; }
+a.jd-author-name:hover, .jd-comment-author:hover { text-decoration: underline; }
+.jd-comment-author { font-size: 0.82rem; font-weight: 700; color: #2B3F51; }
+.jd-likes-btn {
+  background: none; border: none; padding: 0; font-family: inherit; cursor: pointer;
+  &:hover { color: #B23C15; text-decoration: underline; }
+}

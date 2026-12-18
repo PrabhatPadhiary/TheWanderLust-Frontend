@@ -57,6 +57,11 @@ body.no-scroll {
   font-size: 0.88rem !important;
   font-weight: 500 !important;
   text-align: center !important;
+  // As wide as its text (it sits at left: 50%, which would otherwise squeeze
+  // it to half the screen), never wider than the screen.
+  width: max-content !important;
+  max-width: calc(100vw - 32px) !important;
+  box-sizing: border-box !important;
   border: none !important;
   background: #1C2833 !important;
   background-image: none !important;
@@ -248,6 +253,10 @@ body.no-scroll {
   padding: 0 !important;
 }
 
+// Memories: a trip's book, full screen (the frost background, no dark backdrop)
+.book-viewer-dialog .mat-mdc-dialog-surface { border-radius: 0 !important; background: #EEF2F4 !important; box-shadow: none !important; }
+.book-viewer-dialog .mat-mdc-dialog-container { padding: 0 !important; }
+
 // Explore modal — large dialog
 .explore-dialog-container .mat-mdc-dialog-surface {
   background: transparent !important;
@@ -266,6 +275,57 @@ body.no-scroll {
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   background: rgba(0, 0, 0, 0.4);
+}
+
+/* ===== Pop-ups on phones: bottom sheets =====
+   Every dialog's component has one outer card that sets its own desktop
+   width (340–520px), wider than many phones. On phones the card spans the
+   screen, sits on the bottom edge, slides up, scrolls inside itself when
+   tall, and extends under the iPhone home bar. The Explore modal and the Memories
+   book are already full-screen and keep their own layout. */
+@media (max-width: 600px) {
+  .cdk-global-overlay-wrapper:has(> .mat-mdc-dialog-panel:not(.explore-dialog-container):not(.book-viewer-dialog)) {
+    align-items: flex-end !important;
+    justify-content: center !important;
+  }
+
+  .mat-mdc-dialog-panel:not(.explore-dialog-container):not(.book-viewer-dialog) {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+
+    .mat-mdc-dialog-surface {
+      border-radius: 22px 22px 0 0 !important;
+      max-height: 92vh;
+      max-height: 92dvh;
+      transform: translateY(100%);
+      transition: transform 340ms cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    // The component's outer card.
+    .mat-mdc-dialog-surface > * > :first-child {
+      box-sizing: border-box;
+      width: 100% !important;
+      max-width: 100% !important;
+      max-height: 92vh;
+      max-height: 92dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border-radius: 22px 22px 0 0 !important;
+      // The card's own background shows through a transparent border, so it
+      // runs under the home bar (0 until viewport-fit=cover is set).
+      border-bottom: env(safe-area-inset-bottom, 0px) solid transparent;
+    }
+  }
+
+  .mat-mdc-dialog-panel:not(.explore-dialog-container):not(.book-viewer-dialog) .mdc-dialog--open .mat-mdc-dialog-surface,
+  .mat-mdc-dialog-panel:not(.explore-dialog-container):not(.book-viewer-dialog) .mdc-dialog--closing .mat-mdc-dialog-surface {
+    transform: none;
+  }
+}
+
+@media (max-width: 600px) and (prefers-reduced-motion: reduce) {
+  .mat-mdc-dialog-panel .mat-mdc-dialog-surface { transition: none !important; }
 }
 
 /* ===== Google Maps tile fix ===== */
@@ -409,4 +469,40 @@ html.in-app {
   .a-hero {
     padding-top: 40px;
   }
+}
+
+/* ===== Phones: iPhone zooms the page into any text box under 16px and
+   leaves it zoomed. Keep typing fields at 16px on touch phones. ===== */
+@media (max-width: 600px) and (pointer: coarse) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+/* No grey flash on tap (iPhone/Android). */
+html { -webkit-tap-highlight-color: transparent; }
+
+// Opened from a notification: the card or row it's about glows once.
+.wl-focus-flash {
+  animation: wl-focus-flash 2.2s ease-out;
+  border-radius: 14px;
+}
+@keyframes wl-focus-flash {
+  0%, 30% { box-shadow: 0 0 0 3px rgba(217, 72, 28, 0.55), 0 0 0 8px rgba(217, 72, 28, 0.12); }
+  100% { box-shadow: 0 0 0 3px rgba(217, 72, 28, 0), 0 0 0 8px rgba(217, 72, 28, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wl-focus-flash { animation: none; outline: 3px solid rgba(217, 72, 28, 0.55); outline-offset: 2px; }
+}
+
+// "Where I've been" map pins (profile pages): the place's vibe in a white dot.
+.wb-pin {
+  width: 30px; height: 30px; border-radius: 50%;
+  border: 2px solid #fff; background: #1C2833; color: #fff;
+  font-size: 14px; line-height: 1; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  &.wb-pin--on { background: #D9481C; width: 36px; height: 36px; font-size: 16px; z-index: 1; }
 }

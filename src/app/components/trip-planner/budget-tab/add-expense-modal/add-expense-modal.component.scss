@@ -355,3 +355,102 @@
   &:hover { background: #2F3B46; }
   &:disabled { opacity: 0.4; cursor: default; }
 }
+
+// ── Split ──
+.split-modes {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #F1F4F6;
+}
+.split-mode {
+  flex: 1;
+  min-height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font: 500 0.8rem 'Poppins', sans-serif;
+  color: #5B6B79;
+  cursor: pointer;
+  &.active { background: #fff; color: #1C2833; font-weight: 600; box-shadow: 0 1px 4px rgba(28, 40, 51, 0.12); }
+}
+.split-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.split-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  border-bottom: 1px solid #EEF1F3;
+  &:last-child { border-bottom: 0; }
+  &.off .split-name { color: #9AA7B2; }
+}
+.split-name { flex: 1; min-width: 0; font-size: 0.86rem; color: #1C2833; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.split-tick {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid #C9D3DB;
+  border-radius: 8px;
+  background: #fff;
+  color: #fff;
+  cursor: pointer;
+  &[aria-checked='true'] { background: #1C2833; border-color: #1C2833; }
+}
+.split-input {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 116px;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid #DCE3E8;
+  border-radius: 10px;
+  background: #fff;
+  &:focus-within { border-color: #2B3F51; }
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    font: 0.88rem 'Poppins', sans-serif;
+    text-align: right;
+  }
+}
+.split-unit { font-size: 0.8rem; color: #7B8A97; }
+.split-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+.split-status {
+  font-size: 0.78rem;
+  color: #7B8A97;
+  &.ok { color: #2E7D52; font-weight: 600; }
+  &.warn { color: #B5541B; font-weight: 600; }
+}
+.split-rest {
+  border: 0;
+  background: none;
+  padding: 6px 0;
+  font: 600 0.78rem 'Poppins', sans-serif;
+  color: #2B3F51;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.exp-error {
+  margin: 0 24px 8px;
+  font-size: 0.8rem;
+  color: #C0392B;
+}

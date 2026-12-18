@@ -11,6 +11,8 @@ export interface ManageDestinationsModalData {
   fromDate: string | null;
   toDate: string | null;
   destinations: { id?: string; googlePlaceId?: string; name: string; startDate: string | null; endDate: string | null; latitude?: number; longitude?: number; photoUrl?: string | null }[];
+  /** The main stop: it can't be removed (make another one main first). */
+  primaryDestinationId?: string | null;
 }
 
 @Component({
@@ -185,8 +187,15 @@ export class ManageDestinationsModalComponent {
     }
   }
 
+  /** The main stop stays; the first one when none is chosen. */
+  isPrimary(index: number): boolean {
+    const id = this.data.primaryDestinationId;
+    const dest = this.destinations[index];
+    return id && dest?.id ? dest.id === id : index === 0;
+  }
+
   deleteDest(index: number): void {
-    if (index === 0) return;
+    if (this.isPrimary(index)) return;
     const dest = this.destinations[index];
     const dialogRef = this.dialog.open(DeleteDestinationConfirmComponent, {
       panelClass: 'custom-dialog-container',

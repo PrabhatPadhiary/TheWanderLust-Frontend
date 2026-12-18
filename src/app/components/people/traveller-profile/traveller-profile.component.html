@@ -1,0 +1,100 @@
+<app-navbar></app-navbar>
+
+<div class="pp">
+  <div class="pp-top">
+    <button class="pp-back" type="button" (click)="back()">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+      Back
+    </button>
+    <button class="pp-round" type="button" #menuBtn *ngIf="signedIn && profile" (click)="openMenu(menuBtn)"
+            [attr.aria-label]="'More options for ' + name">⋯</button>
+  </div>
+
+  <div class="pp-state" *ngIf="missing">
+    <span class="pp-state-icon" aria-hidden="true">👤</span>
+    <strong>This traveller isn't here</strong>
+    <p>Their account may have been deleted.</p>
+  </div>
+
+  <div class="pp-state" *ngIf="!missing && error && !profile">
+    <span class="pp-state-icon" aria-hidden="true">☁️</span>
+    <strong>{{ error }}</strong>
+    <button class="pp-btn" type="button" (click)="load()">Try again</button>
+  </div>
+
+  <ng-container *ngIf="!missing && (profile || loading)">
+    <div class="pp-banner">
+      <img class="cover" *ngIf="profile?.author?.coverPhotoUrl && !blocked && !coverFailed"
+           [src]="profile!.author.coverPhotoUrl | sized:'full'" alt="" (error)="coverFailed = true">
+      <div class="pp-scene" *ngIf="!profile?.author?.coverPhotoUrl || blocked || coverFailed" aria-hidden="true">
+        <img class="layer" src="assets/images/profile/scene-back.svg" alt="">
+        <img class="layer" src="assets/images/profile/scene-front.svg" alt="">
+        <img class="blades" src="assets/images/profile/scene-blades.svg" alt="">
+      </div>
+    </div>
+
+    <div class="pp-sheet">
+      <div class="pp-me">
+        <div class="pp-avatar">
+          <img *ngIf="profile?.author?.photoUrl && !photoFailed" [src]="profile!.author.photoUrl | sized:'avatar'" alt="" (error)="photoFailed = true">
+          <ng-container *ngIf="!profile?.author?.photoUrl || photoFailed">{{ profile ? initials : '' }}</ng-container>
+        </div>
+        <h1 class="pp-name">{{ profile ? name : '' }}</h1>
+        <div class="pp-meta" *ngIf="profile?.rank || joined">
+          <span class="pp-rank" *ngIf="profile?.rank as r">
+            <app-rank-badge [level]="r.level" [size]="20"></app-rank-badge>{{ r.name }}
+          </span>
+          <span *ngIf="profile?.rank && joined" aria-hidden="true">·</span>
+          <span *ngIf="joined">{{ joined }}</span>
+        </div>
+        <p class="pp-bio" *ngIf="profile?.author?.bio && !blocked">{{ profile!.author.bio }}</p>
+        <div class="pp-counts" *ngIf="profile && !blocked">
+          <ng-container *ngFor="let c of counts; let last = last"><strong>{{ c.value }}</strong> {{ c.label }}<ng-container *ngIf="!last"> · </ng-container></ng-container>
+        </div>
+      </div>
+
+      <!-- You and them -->
+      <div class="tp-together" *ngIf="(profile?.tripsTogether || 0) > 0 || (profile?.sharedPlaces?.length || 0) > 0">
+        <span *ngIf="(profile?.tripsTogether || 0) > 0"><span aria-hidden="true">👥</span> {{ profile!.tripsTogether }} {{ profile!.tripsTogether === 1 ? 'trip' : 'trips' }} together</span>
+        <span *ngIf="sharedPlaces"><span aria-hidden="true">📍</span> You've both been to {{ sharedPlaces }}</span>
+      </div>
+
+      <section class="pp-section" *ngIf="vibes.length">
+        <h2 class="pp-h">Travel style</h2>
+        <div class="pp-style">
+          <span class="pp-style-item" *ngFor="let v of vibes"><span class="pp-style-icon" aria-hidden="true">{{ vibeIcon(v) }}</span>{{ vibeLabel(v) }}</span>
+        </div>
+      </section>
+
+      <section class="pp-section" *ngIf="places.length">
+        <h2 class="pp-h">Where they've been</h2>
+        <app-where-been [places]="places" [active]="active" (select)="active = $event"></app-where-been>
+      </section>
+
+      <section class="pp-section">
+        <div class="pp-skel" *ngIf="loading" role="status" aria-label="Loading stories"><span class="b"></span><span class="b"></span></div>
+
+        <div class="pp-state" *ngIf="!loading && blocked">
+          <span class="pp-state-icon" aria-hidden="true">🚫</span>
+          <strong>You blocked {{ name }}</strong>
+          <p>You won't see their stories or comments.</p>
+          <button class="pp-btn" type="button" (click)="unblock()" [disabled]="busy">{{ busy ? 'Unblocking…' : 'Unblock' }}</button>
+        </div>
+
+        <div class="pp-state" *ngIf="!loading && profile && !blocked && !stories.length">
+          <span class="pp-state-icon" aria-hidden="true">📖</span>
+          <strong>No stories yet</strong>
+          <p>{{ name }} hasn't shared a story yet.</p>
+        </div>
+
+        <ng-container *ngIf="!loading && stories.length">
+          <div class="pp-h-row">
+            <h2 class="pp-h">{{ active ? 'Stories from ' + activeLabel : 'Stories' }}</h2>
+            <button class="pp-link" type="button" *ngIf="active" (click)="active = null">Show all</button>
+          </div>
+          <app-story-grid [stories]="shown"></app-story-grid>
+        </ng-container>
+      </section>
+    </div>
+  </ng-container>
+</div>

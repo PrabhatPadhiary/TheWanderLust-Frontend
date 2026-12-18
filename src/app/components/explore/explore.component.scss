@@ -1,0 +1,38 @@
+@use 'explore' as *;
+
+:host { display: block; background: $frost; min-height: 100vh; }
+.ex { @include page; }
+
+.ex-hero {
+  h1 { margin: 10px 0 4px; font-size: 2rem; font-weight: 700; }
+  p { margin: 0; color: $muted; font-size: 0.95rem; max-width: 560px; }
+}
+.ex-search { margin-top: 18px; max-width: 620px; position: relative; z-index: 5; }
+
+.ex-sec { margin-top: 34px;
+  h2 { @include section-title; margin-bottom: 12px; } }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; h2 { margin-bottom: 12px; } }
+.sec-sub { margin: -8px 0 12px; color: $muted; font-size: 0.85rem; }
+.see-all { color: $accent; font-weight: 600; font-size: 0.88rem; text-decoration: none; &:hover { text-decoration: underline; } }
+
+.cats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px;
+  @media (max-width: 900px) { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 420px) { gap: 10px; } }
+.cat { position: relative; display: block; aspect-ratio: 1 / 1; border-radius: 18px; overflow: hidden; background: #DDE4E9;
+  img { width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
+  &::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(0,0,0,.6)); }
+  &:hover img { transform: scale(1.05); } }
+.cat-name { position: absolute; left: 10px; right: 10px; bottom: 9px; z-index: 1; color: #fff; font-weight: 600; font-size: 0.9rem; text-shadow: 0 1px 3px rgba(0,0,0,.4); }
+
+.near-ask { display: flex; align-items: center; gap: 14px; padding: 18px; background: #fff; border: 1px solid $line; border-radius: 20px;
+  @media (max-width: 640px) { flex-wrap: wrap; } }
+.near-icon { width: 46px; height: 46px; border-radius: 50%; background: #FFF1EB; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0; }
+.near-text { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 2px; font-size: 0.85rem; color: $muted; b { color: $ink; font-size: 0.95rem; } }
+.pill { @include pill-btn; @media (max-width: 640px) { width: 100%; justify-content: center; } }
+
+.rail { @include rail; }
+.card { @include place-card; }
+.skel { cursor: default; &:hover { transform: none; box-shadow: none; }
+  .ph { @include skeleton; } .l1, .l2 { height: 12px; border-radius: 6px; margin: 4px 0 8px; @include skeleton; } .l2 { width: 60%; } }
+.empty { color: $muted; font-size: 0.9rem; }
+.credit { @include google-credit; }

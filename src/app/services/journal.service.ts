@@ -360,6 +360,21 @@ export class JournalService {
     return this.authed('POST', `/Journals/${journalId}/report`, { reason, details: null });
   }
 
+  /** A story's photos, in order. */
+  getPhotos(journalId: string): Observable<{ id: string; url: string; order: number }[]> {
+    return this.authed('GET', `/Journals/${journalId}/photos`);
+  }
+
+  /** Put a story's photos in this order (the first is its cover). */
+  reorderPhotos(journalId: string, photoIds: string[]): Observable<unknown> {
+    return this.authed('PUT', `/Journals/${journalId}/photos/order`, photoIds);
+  }
+
+  /** Report someone's profile (moderators review it). */
+  reportUser(userId: string, reason: string): Observable<unknown> {
+    return this.authed('POST', `/users/${userId}/report`, { reason, details: null });
+  }
+
   /** "Not interested": hide a story from your feed. */
   hide(journalId: string): Observable<unknown> {
     return this.authed('POST', `/Journals/${journalId}/hide`);

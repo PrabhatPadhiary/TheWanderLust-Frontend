@@ -58,6 +58,17 @@ export class DestinationService {
     return this.http.get<RegionResult[]>(`${this.baseUrl}/search`, { params });
   }
 
+  /** Any place (streets, buildings, businesses), near a point: a stay's address. */
+  searchAnyPlace(query: string, near?: { lat: number; lng: number; radius: number }): Observable<RegionResult[]> {
+    const params: Record<string, string> = { query, scope: 'all' };
+    if (near) {
+      params['lat'] = String(near.lat);
+      params['lng'] = String(near.lng);
+      params['radius'] = String(Math.round(near.radius));
+    }
+    return this.http.get<RegionResult[]>(`${this.baseUrl}/search`, { params });
+  }
+
   /**
    * One page (20, up to 3 pages) of places in a destination: anything typed
    * (`query`: "ramen"), a chip filter ("cafes") or a category

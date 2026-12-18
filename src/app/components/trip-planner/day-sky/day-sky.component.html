@@ -1,0 +1,28 @@
+<section class="sky" [style.background]="background" [class.sky--night]="sky.phase === 'night'" role="group" [attr.aria-label]="label">
+  <span class="sky-sun" *ngIf="icon === 'sun'" aria-hidden="true"></span>
+  <span class="sky-cloud sky-cloud--a" *ngIf="sky.sky !== 'clear'" aria-hidden="true"></span>
+  <span class="sky-cloud sky-cloud--b" *ngIf="sky.sky !== 'clear' && sky.sky !== 'partly'" aria-hidden="true"></span>
+
+  <div class="sky-main" aria-hidden="true">
+    <svg class="sky-icon" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" [ngSwitch]="icon">
+      <g *ngSwitchCase="'sun'"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g>
+      <g *ngSwitchCase="'moon'"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.3 6.3 0 0 0 10.5 10.5z" fill="currentColor"/></g>
+      <g *ngSwitchCase="'partly'"><circle cx="9" cy="8.5" r="3.4" fill="currentColor"/><path d="M9 2.2v1.4M3.6 8.5H2.2M4.9 4.4l1 1M13.1 4.4l-1 1"/><path d="M8.5 20h9a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.4 1.3A2.9 2.9 0 0 0 8.5 20z" fill="rgba(255,255,255,0.9)" stroke="none"/></g>
+      <g *ngSwitchCase="'partly-night'"><path d="M13.5 9.8A5 5 0 1 1 7.2 3.5a3.9 3.9 0 0 0 6.3 6.3z" fill="currentColor"/><path d="M8.5 20h9a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.4 1.3A2.9 2.9 0 0 0 8.5 20z" fill="rgba(255,255,255,0.9)" stroke="none"/></g>
+      <g *ngSwitchCase="'rain'"><path d="M7 15h10a4 4 0 0 0 .3-8 5.5 5.5 0 0 0-10.5 1.5A3.3 3.3 0 0 0 7 15z" fill="currentColor" stroke="none"/><path d="M8.5 18l-1 2.5M12.5 18l-1 2.5M16.5 18l-1 2.5"/></g>
+      <g *ngSwitchCase="'storm'"><path d="M7 14h10a4 4 0 0 0 .3-8 5.5 5.5 0 0 0-10.5 1.5A3.3 3.3 0 0 0 7 14z" fill="currentColor" stroke="none"/><path d="M12.5 15.5l-2 3.5h3l-2 3.5"/></g>
+      <g *ngSwitchCase="'snow'"><path d="M7 14h10a4 4 0 0 0 .3-8 5.5 5.5 0 0 0-10.5 1.5A3.3 3.3 0 0 0 7 14z" fill="currentColor" stroke="none"/><path d="M8.5 18.5h.01M12 20h.01M15.5 18.5h.01M10 21.5h.01M14 21.5h.01" stroke-width="2.4"/></g>
+      <g *ngSwitchCase="'fog'"><path d="M4 9h16M3 13h18M5 17h14"/></g>
+      <g *ngSwitchDefault><path d="M7 18h10a4.5 4.5 0 0 0 .4-9A6 6 0 0 0 6 10.6 3.8 3.8 0 0 0 7 18z" fill="currentColor" stroke="none"/></g>
+    </svg>
+    <div class="sky-text">
+      <span class="sky-kicker">{{ kicker }}</span>
+      <span class="sky-line">
+        <strong class="sky-big" *ngIf="big">{{ big }}</strong>
+        <span class="sky-detail" *ngIf="detail">{{ detail }}</span>
+      </span>
+    </div>
+  </div>
+  <!-- Google's terms: the credit stays visible beside the data. -->
+  <span class="sky-credit">Includes weather data from Google</span>
+</section>

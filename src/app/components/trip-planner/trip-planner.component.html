@@ -1,7 +1,8 @@
 <!-- The page's only bar (like the app's trip screen): back + trip name, the sections, and the trip's actions. -->
 <app-navbar [isTripPlanner]="true" [destinationName]="destination" [tripName]="tripName" [primaryDestinationPlaceId]="primaryPlaceId"
             [sectionTabs]="tripTabs" [activeSection]="activeTab" (sectionChange)="setActiveTab($any($event))"
-            [tripOwner]="isOwner" (editTrip)="openEditTripModal()" (deleteTrip)="openDeleteTripConfirm()" (newTrip)="openNewTripFlow()"></app-navbar>
+            [tripOwner]="isOwner" (editTrip)="openEditTripModal()" (deleteTrip)="openDeleteTripConfirm()" (newTrip)="openNewTripFlow()"
+            [tripMenuEnabled]="!!tripId && !!currentUserRole && !tripLoading" (tripMenu)="openTripMenu($event)"></app-navbar>
 
 <div class="trip-planner-layout">
   <!-- Main Content -->
@@ -147,19 +148,19 @@
               [class.dest-capsule--deleting]="deletingDestId && dest.id === deletingDestId"
               (click)="selectDest(i)">
               <span class="dest-capsule-content">
-                <span class="dest-capsule-name">{{ dest.name }}</span>
+                <span class="dest-capsule-name">{{ dest.name }}<span class="dest-capsule-main" *ngIf="destinations.length > 1 && isPrimaryDest(dest, i)">Main</span></span>
                 <span class="dest-capsule-dates" *ngIf="dest.startDate || dest.endDate">
                   {{ dest.startDate ? (dest.startDate | date:'MMM d') : '?' }}
                   <span *ngIf="dest.endDate"> – {{ dest.endDate | date:'MMM d' }}</span>
                 </span>
               </span>
-              <span class="dest-capsule-edit" *ngIf="managingDestinations && i > 0" (click)="openEditDestDialog(i); $event.stopPropagation()">
+              <span class="dest-capsule-edit" *ngIf="managingDestinations && !isPrimaryDest(dest, i)" (click)="openEditDestDialog(i); $event.stopPropagation()">
                 <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5">
                   <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
                   <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
                 </svg>
               </span>
-              <span class="dest-capsule-delete" *ngIf="managingDestinations && i > 0" (click)="openDeleteDestConfirm(i); $event.stopPropagation()">×</span>
+              <span class="dest-capsule-delete" *ngIf="managingDestinations && !isPrimaryDest(dest, i)" (click)="openDeleteDestConfirm(i); $event.stopPropagation()">×</span>
             </button>
           </div>
           <button class="manage-dest-btn"
@@ -168,6 +169,14 @@
           </button>
         </div>
       </div>
+
+      <!-- Announcements: notes from the owner to everyone (as in the app). -->
+      <app-announcements-card *ngIf="!tripLoading && tripId" [tripId]="tripId" [isOwner]="isOwner"></app-announcements-card>
+
+      <!-- Polls: "Dinner on Day 2: where?" (as in the app). -->
+      <app-polls-card *ngIf="!tripLoading && tripId" [tripId]="tripId" [canEdit]="canEdit" [focusPollId]="focusPollId"
+                      [fromDate]="fromDate" [toDate]="toDate" [destinations]="destinations"
+                      (itineraryChanged)="loadGlance()"></app-polls-card>
 
       <!-- Trip at a glance: where you sleep and what each day holds, in a few lines. -->
       <section class="glance-card" *ngIf="!tripLoading && glance as g" aria-labelledby="glance-title">
@@ -229,6 +238,8 @@
             <strong>{{ activeDest?.name }}</strong>
           </div>
           <div class="dest-detail-header-right">
+            <button type="button" class="dest-make-main" *ngIf="canEdit && activeDest?.id && destinations.length > 1 && !isPrimaryDest(activeDest, activeDestIndex)"
+                    (click)="makePrimary(activeDest!)">Make main destination</button>
             <span class="dest-detail-dates" *ngIf="activeDest?.startDate || activeDest?.endDate">
               {{ activeDest?.startDate | date:'MMM d' }}
               <span *ngIf="activeDest?.endDate"> → {{ activeDest?.endDate | date:'MMM d' }}</span>
@@ -278,6 +289,12 @@
                 <span class="dest-place-vicinity" *ngIf="place.vicinity">{{ place.vicinity }}</span>
                 <span class="dest-place-rating" *ngIf="place.rating"><svg class="star-icon" viewBox="0 0 24 24" width="12" height="12" fill="#E64A1A" stroke="none"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg> {{ place.rating }}<span *ngIf="place.userRatingsTotal"> · {{ place.userRatingsTotal }} reviews</span></span>
                 <span class="dest-place-notes" *ngIf="place.notes">{{ place.notes }}</span>
+                <!-- A stay's nights: tap to set or change them -->
+                <button type="button" class="dest-stay-nights" *ngIf="place.category === 'stay' && (canEdit || stayNightsText(place))"
+                        [class.dest-stay-nights--unset]="!stayNightsText(place)" (click)="openStay(place, $event)">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+                  {{ stayNightsText(place) || 'Set nights' }}
+                </button>
               </div>
               <button class="dest-place-remove" (click)="removePlace(place)" *ngIf="canEdit">−</button>
             </div>
@@ -288,6 +305,13 @@
             <p [hidden]="activeDestTab !== 'food'">No restaurants added yet for <strong>{{ activeDest?.name }}</strong>.</p>
             <p [hidden]="activeDestTab !== 'activities'">No activities added yet for <strong>{{ activeDest?.name }}</strong>.</p>
           </div>
+          <button type="button" class="dest-detail-add-btn dest-detail-add-btn--own" (click)="openStay(null)" *ngIf="canEdit && activeDestTab === 'stays'">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span class="dest-own-text">
+              <strong>Add your own stay</strong>
+              <span class="dest-detail-add-hint">Airbnb, a friend's place, anything not on the map</span>
+            </span>
+          </button>
           <button class="dest-detail-add-btn" (click)="openAddPlaceModal()" *ngIf="canEdit">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5">
               <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
@@ -444,6 +468,8 @@
         [toDate]="toDate"
         [places]="getAllPlaces()"
         [destinations]="destinations"
+        [canEdit]="canEdit"
+        (stayChanged)="stayChanged($event)"
         [initialDate]="itineraryStartDate">
       </app-itinerary-tab>
     </div>

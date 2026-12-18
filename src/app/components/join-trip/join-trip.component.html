@@ -89,7 +89,12 @@
           <div class="join-web" *ngIf="showWeb">
             <ng-container *ngIf="!signedIn">
               <p class="join-web-lead">Sign in to join the trip.</p>
-              <button type="button" class="btn btn--google" (click)="signInWithGoogle()">
+              <p class="join-inapp" *ngIf="inAppBrowser" role="note">
+                Google sign-in doesn't work inside {{ inAppBrowser }}. Tap
+                <strong>⋯</strong> and choose <strong>Open in {{ isIos ? 'Safari' : 'browser' }}</strong>,
+                or continue with email below.
+              </p>
+              <button type="button" class="btn btn--google" *ngIf="!inAppBrowser" (click)="signInWithGoogle()">
                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
                   <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
                   <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
@@ -104,12 +109,17 @@
               </button>
             </ng-container>
 
-            <button type="button" class="btn btn--primary" *ngIf="signedIn" (click)="joinTrip()" [disabled]="status === 'joining'">
+            <ng-container *ngIf="signedIn && alreadyMember">
+              <p class="join-web-lead">You're already on this trip.</p>
+              <button type="button" class="btn btn--primary" (click)="openTrip()">Open trip</button>
+            </ng-container>
+
+            <button type="button" class="btn btn--primary" *ngIf="signedIn && !alreadyMember" (click)="joinTrip()" [disabled]="status === 'joining'">
               <span class="btn-spinner" *ngIf="status === 'joining'" aria-hidden="true"></span>
               {{ status === 'joining' ? 'Joining…' : 'Join this trip' }}
             </button>
 
-            <button type="button" class="join-web-link" *ngIf="isAndroid && signedIn" (click)="openInApp()">
+            <button type="button" class="join-web-link" *ngIf="isAndroid && signedIn && !alreadyMember" (click)="openInApp()">
               Open in the Wayraa app instead
             </button>
           </div>
@@ -118,5 +128,8 @@
     </ng-container>
   </div>
 
-  <a class="join-brand" routerLink="/" aria-label="Wayraa home">Wayraa</a>
+  <a class="join-brand" routerLink="/" aria-label="Wayraa home">
+    <img src="assets/images/logo/wayraa_logo_notext.svg" alt="">
+    Wayraa
+  </a>
 </main>

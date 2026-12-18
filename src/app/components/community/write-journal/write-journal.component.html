@@ -130,7 +130,7 @@
 
       <!-- Story Photos -->
       <div class="wj-story-photos">
-        <label>Photos <span class="wj-photo-hint">{{ photoCount }}/{{ MAX_PHOTOS }} · JPG, PNG or WebP · max 5 MB each</span></label>
+        <label>Photos <span class="wj-photo-hint">{{ photoCount }}/{{ MAX_PHOTOS }} · JPG, PNG or WebP · max 5 MB each<ng-container *ngIf="photoCount > 1"> · drag to reorder, the first is the cover</ng-container></span></label>
 
         <!-- Image error banner -->
         <div class="wj-image-errors" *ngIf="imageErrors.length > 0">
@@ -147,20 +147,23 @@
         </div>
 
         <div class="wj-photos-grid">
-          <div class="wj-photo-thumb" *ngFor="let photo of existingPhotos; let i = index">
-            <img [src]="photo.url" alt="Story photo">
-            <button class="wj-photo-remove" type="button" (click)="removeExistingPhoto(i)" aria-label="Remove photo">✕</button>
-          </div>
-          <div class="wj-photo-thumb" *ngFor="let photo of storyPhotos; let i = index">
-            <img [src]="photo.preview" alt="Story photo">
-            <button class="wj-photo-remove" type="button" (click)="removeStoryPhoto(i)" aria-label="Remove photo">✕</button>
-          </div>
+          <div class="wj-photo-list" cdkDropList cdkDropListOrientation="mixed" (cdkDropListDropped)="dropPhoto($event)">
+            <div class="wj-photo-thumb" *ngFor="let photo of photos; let i = index; let last = last" cdkDrag [cdkDragData]="photo" [cdkDragStartDelay]="{ touch: 250, mouse: 0 }">
+              <img [src]="photo.url" [alt]="i === 0 ? 'Cover photo' : 'Story photo ' + (i + 1)" draggable="false">
+              <span class="wj-photo-cover" *ngIf="i === 0">Cover</span>
+              <button class="wj-photo-remove" type="button" (click)="removePhoto(i)" [attr.aria-label]="'Remove photo ' + (i + 1)">✕</button>
+              <span class="wj-photo-move" *ngIf="photos.length > 1">
+                <button type="button" (click)="movePhoto(i, -1)" [disabled]="i === 0" [attr.aria-label]="'Move photo ' + (i + 1) + ' earlier'">‹</button>
+                <button type="button" (click)="movePhoto(i, 1)" [disabled]="last" [attr.aria-label]="'Move photo ' + (i + 1) + ' later'">›</button>
+              </span>
+            </div>
           <div class="wj-photo-add" *ngIf="photoCount < MAX_PHOTOS" (click)="storyPhotoInput.click()">
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
             </svg>
             <span>Add photos</span>
             <input #storyPhotoInput type="file" accept="image/jpeg,image/png,image/webp" multiple hidden (change)="onStoryPhotoSelect($event)">
+          </div>
           </div>
         </div>
       </div>

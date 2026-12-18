@@ -1,0 +1,123 @@
+<app-navbar></app-navbar>
+<div class="tp">
+  <button class="back" type="button" (click)="back()">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+    Back
+  </button>
+
+  <div class="state" *ngIf="state === 'loading'">
+    <div class="skel-hero"></div>
+    <div class="skel-line"></div><div class="skel-line short"></div>
+  </div>
+  <div class="state note" *ngIf="state === 'missing'">This tour isn't available any more.</div>
+  <div class="state note" *ngIf="state === 'failed'">
+    Couldn't load this tour. <button type="button" class="link" (click)="load()">Try again</button>
+  </div>
+
+  <ng-container *ngIf="state === 'done' && tour as t">
+    <div class="layout">
+      <div class="main">
+        <div class="gallery" *ngIf="t.images.length">
+          <img [src]="t.images[photo]" [alt]="t.title">
+          <ng-container *ngIf="t.images.length > 1">
+            <button type="button" class="nav prev" (click)="go(photo - 1)" aria-label="Previous photo">‹</button>
+            <button type="button" class="nav next" (click)="go(photo + 1)" aria-label="Next photo">›</button>
+            <span class="count">{{ photo + 1 }} / {{ t.images.length }}</span>
+          </ng-container>
+        </div>
+        <div class="thumbs" *ngIf="t.images.length > 1">
+          <button type="button" *ngFor="let src of t.images; let i = index" [class.on]="i === photo" (click)="photo = i">
+            <img [src]="src" alt="" loading="lazy">
+          </button>
+        </div>
+
+        <h1>{{ t.title }}</h1>
+        <div class="chips">
+          <span class="chip" *ngIf="t.rating"><span class="star">★</span> {{ t.rating | number:'1.1-1' }} <span class="faint">({{ t.reviewCount | number }} reviews)</span></span>
+          <span class="chip" *ngIf="duration">⏱ {{ duration }}</span>
+          <span class="chip green" *ngIf="t.freeCancellation">✓ Free cancellation</span>
+          <span class="chip" *ngIf="t.instantConfirmation">⚡ Instant confirmation</span>
+          <span class="chip" *ngIf="t.skipTheLine">Skip the line</span>
+          <span class="chip" *ngIf="t.privateTour">Private tour</span>
+          <span class="chip" *ngIf="t.maxGroupSize">Up to {{ t.maxGroupSize }} people</span>
+          <span class="chip" *ngIf="t.languages.length">🗣 {{ t.languages.join(', ') }}</span>
+        </div>
+
+        <section *ngIf="t.description">
+          <h2>About</h2>
+          <p class="about" [class.clamped]="longAbout && !aboutOpen">{{ t.description }}</p>
+          <button *ngIf="longAbout" type="button" class="link" (click)="aboutOpen = !aboutOpen">{{ aboutOpen ? 'Show less' : 'Read more' }}</button>
+        </section>
+
+        <section *ngIf="t.inclusions.length || t.exclusions.length" class="incl">
+          <div *ngIf="t.inclusions.length">
+            <h2>What's included</h2>
+            <ul><li *ngFor="let x of t.inclusions" class="yes">{{ x }}</li></ul>
+          </div>
+          <div *ngIf="t.exclusions.length">
+            <h2>Not included</h2>
+            <ul><li *ngFor="let x of t.exclusions" class="no">{{ x }}</li></ul>
+          </div>
+        </section>
+
+        <section *ngIf="t.stops.length || t.itineraryText">
+          <h2>What you'll do</h2>
+          <ol class="stops" *ngIf="t.stops.length">
+            <li *ngFor="let s of t.stops; let i = index">
+              <span class="dot">{{ i + 1 }}</span>
+              <div>
+                <div class="day" *ngIf="s.day && (i === 0 || t.stops[i - 1].day !== s.day)">{{ s.day }}</div>
+                <b>{{ s.name || 'Stop ' + (i + 1) }}</b>
+                <span class="faint" *ngIf="s.passBy"> · Pass by</span>
+                <span class="faint" *ngIf="s.durationMinutes"> · {{ stopDuration(s.durationMinutes) }}</span>
+                <span class="faint" *ngIf="s.admissionIncluded === true"> · Admission included</span>
+                <p *ngIf="s.description">{{ s.description }}</p>
+              </div>
+            </li>
+          </ol>
+          <p class="about" *ngIf="!t.stops.length">{{ t.itineraryText }}</p>
+        </section>
+
+        <section *ngIf="t.meetingPoint || t.endPoint || t.pickup">
+          <h2>Getting there</h2>
+          <div class="point" *ngIf="t.meetingPoint as m">
+            <span class="lbl">Meeting point</span>
+            <b>{{ m.name }}</b>
+            <span *ngIf="m.address" class="faint">{{ m.address }}</span>
+            <p *ngIf="m.description">{{ m.description }}</p>
+            <a [href]="mapsUrl(m)" target="_blank" rel="noopener">Open in Google Maps</a>
+          </div>
+          <div class="point" *ngIf="t.endPoint as e">
+            <span class="lbl">Ends at</span>
+            <b>{{ e.name }}</b>
+            <span *ngIf="e.address" class="faint">{{ e.address }}</span>
+          </div>
+          <div class="point" *ngIf="t.pickup">
+            <span class="lbl">Pickup</span>
+            <b>{{ t.pickup }}</b>
+            <p *ngIf="t.pickupNote">{{ t.pickupNote }}</p>
+          </div>
+        </section>
+
+        <section *ngIf="t.goodToKnow.length || t.ticketInfo">
+          <h2>Good to know</h2>
+          <ul class="plain"><li *ngFor="let x of t.goodToKnow">{{ x }}</li><li *ngIf="t.ticketInfo">{{ t.ticketInfo }}</li></ul>
+        </section>
+
+        <section *ngIf="t.cancellationPolicy">
+          <h2>Cancellation</h2>
+          <p class="about">{{ t.cancellationPolicy }}</p>
+        </section>
+      </div>
+
+      <aside class="book">
+        <div class="book-card">
+          <div class="price" *ngIf="price">From <b>{{ price }}</b><span *ngIf="t.pricePer" class="faint"> {{ t.pricePer }}</span></div>
+          <div class="price" *ngIf="!price">See prices and dates</div>
+          <a class="book-btn" [href]="bookingUrl" target="_blank" rel="noopener sponsored">Check availability</a>
+          <p class="faint small">Booked on Viator's site. Wayraa may earn a small commission, at no cost to you.</p>
+        </div>
+      </aside>
+    </div>
+  </ng-container>
+</div>

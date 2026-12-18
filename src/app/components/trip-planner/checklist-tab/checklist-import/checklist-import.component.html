@@ -1,0 +1,46 @@
+<div class="ci" role="dialog" aria-labelledby="ci-title">
+  <header class="ci-head">
+    <div>
+      <h2 id="ci-title">From your other trips</h2>
+      <p>Tick what you need again. Things already on this list aren't shown.</p>
+    </div>
+    <button type="button" class="ci-close" (click)="close()" aria-label="Close">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  </header>
+
+  <div class="ci-search" *ngIf="groups.length">
+    <input [(ngModel)]="query" placeholder="Search, e.g. charger" aria-label="Search your other checklists" autocomplete="off">
+  </div>
+
+  <div class="ci-body">
+    <p class="ci-note" *ngIf="loading">Loading…</p>
+    <p class="ci-note" *ngIf="!loading && !groups.length && !error">Nothing to copy yet. Items from your other trips' checklists show up here.</p>
+    <p class="ci-note" *ngIf="!loading && groups.length && !shown.length">Nothing matches "{{ query }}".</p>
+
+    <section class="ci-group" *ngFor="let g of shown">
+      <div class="ci-group-head">
+        <h3>{{ g.tripName }}</h3>
+        <button type="button" class="ci-all" (click)="toggleGroup(g)">{{ allPicked(g) ? 'Untick all' : 'Tick all' }}</button>
+      </div>
+      <ul>
+        <li *ngFor="let it of g.items">
+          <button type="button" class="ci-item" role="checkbox" [attr.aria-checked]="picked.has(it.title)" (click)="toggle(it.title)">
+            <span class="ci-box" aria-hidden="true">
+              <svg *ngIf="picked.has(it.title)" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+            <span class="ci-title">{{ it.title }}</span>
+            <span class="ci-cat">{{ it.category }}</span>
+          </button>
+        </li>
+      </ul>
+    </section>
+    <p class="ci-error" *ngIf="error" role="alert">{{ error }}</p>
+  </div>
+
+  <footer class="ci-foot">
+    <button type="button" class="ci-add" (click)="add()" [disabled]="saving || !picked.size">
+      {{ saving ? ('Adding ' + progress + ' of ' + picked.size + '…') : (picked.size ? ('Add ' + picked.size + (picked.size === 1 ? ' item' : ' items')) : 'Tick items to add') }}
+    </button>
+  </footer>
+</div>

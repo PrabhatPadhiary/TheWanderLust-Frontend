@@ -1,0 +1,74 @@
+<section class="su-card" *ngIf="visible" aria-labelledby="su-title">
+  <h3 id="su-title" class="su-title">Settle up</h3>
+
+  <!-- Your figure -->
+  <ng-container *ngIf="me as m">
+    <p class="su-mine" *ngIf="m.net >= 0.5">You're owed <strong>{{ money(m.net) }}</strong></p>
+    <p class="su-mine" *ngIf="m.net <= -0.5">You owe <strong>{{ money(m.net) }}</strong></p>
+    <p class="su-mine su-mine--square" *ngIf="m.net > -0.5 && m.net < 0.5">You're all settled up</p>
+    <p class="su-math">You paid {{ money(m.paid) }} · Your share {{ money(m.share) }}</p>
+  </ng-container>
+
+  <!-- Who pays whom -->
+  <p class="su-square" *ngIf="!balances!.transfers.length">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+    Everyone's square. Nothing to pay back.
+  </p>
+
+  <ng-template #row let-t>
+    <div class="su-row">
+      <span class="su-row-text">
+        <strong>{{ line(t).from }}</strong> {{ line(t).verb }} <strong>{{ line(t).to }}</strong>
+      </span>
+      <span class="su-row-amount">{{ money(t.amount) }}</span>
+      <button type="button" class="su-settle" *ngIf="canSettle(t)" (click)="settle(t)" [disabled]="busyKey === key(t)"
+              [attr.aria-label]="'Mark ' + money(t.amount) + ' from ' + line(t).from + ' to ' + line(t).to + ' as paid'">
+        {{ busyKey === key(t) ? '…' : 'Settle' }}
+      </button>
+    </div>
+  </ng-template>
+
+  <div class="su-rows" *ngIf="myTransfers.length">
+    <ng-container *ngFor="let t of myTransfers"><ng-container *ngTemplateOutlet="row; context: { $implicit: t }"></ng-container></ng-container>
+  </div>
+
+  <!-- Friends owe you and you've no UPI ID -->
+  <div class="su-upi" *ngIf="showUpiNudge">
+    <button type="button" class="su-upi-nudge" *ngIf="!upiOpen" (click)="upiOpen = true">
+      Add your UPI ID so friends can pay you with UPI
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+    </button>
+    <form class="su-upi-form" *ngIf="upiOpen" (ngSubmit)="saveUpi()">
+      <label for="su-upi-input">Your UPI ID</label>
+      <div class="su-upi-line">
+        <input id="su-upi-input" name="upi" [(ngModel)]="upiDraft" placeholder="name@bank" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="email">
+        <button type="submit" [disabled]="upiSaving || !upiDraft.trim()">{{ upiSaving ? 'Saving…' : 'Save' }}</button>
+      </div>
+      <p class="su-upi-error" *ngIf="upiError" role="alert">{{ upiError }}</p>
+      <p class="su-upi-note">Only people on your trips see it, so they can pay you back.</p>
+    </form>
+  </div>
+
+  <ng-container *ngIf="otherTransfers.length">
+    <button type="button" class="su-more" (click)="showOthers = !showOthers" [attr.aria-expanded]="showOthers">
+      {{ showOthers ? 'Hide' : (otherTransfers.length + ' ' + (myTransfers.length ? 'other ' : '') + (otherTransfers.length === 1 ? 'payment' : 'payments') + ' between friends') }}
+    </button>
+    <div class="su-rows" *ngIf="showOthers">
+      <ng-container *ngFor="let t of otherTransfers"><ng-container *ngTemplateOutlet="row; context: { $implicit: t }"></ng-container></ng-container>
+    </div>
+  </ng-container>
+
+  <!-- Paid back so far -->
+  <ng-container *ngIf="balances!.settlements.length">
+    <button type="button" class="su-more" (click)="showHistory = !showHistory" [attr.aria-expanded]="showHistory">
+      {{ showHistory ? 'Hide repayments' : 'Paid back so far (' + balances!.settlements.length + ')' }}
+    </button>
+    <ul class="su-history" *ngIf="showHistory">
+      <li *ngFor="let s of balances!.settlements">
+        <span class="su-history-text">{{ settlementLine(s) }} · {{ shortDate(s.date) }}</span>
+        <span class="su-history-amount">{{ money(s.amount) }}</span>
+        <button type="button" class="su-undo" *ngIf="canUndo(s)" (click)="undo(s)" aria-label="Undo this repayment">Undo</button>
+      </li>
+    </ul>
+  </ng-container>
+</section>

@@ -37,12 +37,18 @@
         <h2>Checklist</h2>
         <p class="cl-meta">{{ tripName }} · {{ destination }} <span *ngIf="fromDate"> · {{ fromDate | date:'MMM d' }}<span *ngIf="toDate">–{{ toDate | date:'MMM d' }}</span></span></p>
       </div>
-      <button class="cl-add-btn" (click)="openAddModal()" *ngIf="canEdit">
+      <div class="cl-head-actions" *ngIf="canEdit">
+      <button type="button" class="cl-add-btn cl-add-btn--ghost" (click)="openImport()">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+        From other trips
+      </button>
+      <button class="cl-add-btn" (click)="openAddModal()">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5">
           <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
         </svg>
         Add Item
       </button>
+      </div>
     </div>
 
     <!-- Progress card -->
@@ -167,7 +173,12 @@
         <div class="cl-add-panel-inner">
           <!-- Title -->
           <div class="cl-add-field">
-            <input #addItemInput type="text" class="cl-add-title-input" [(ngModel)]="newItemTitle" placeholder="e.g. Pack sunscreen and beach gear" (keydown.enter)="addItem()">
+            <input #addItemInput type="text" class="cl-add-title-input" [(ngModel)]="newItemTitle" placeholder="e.g. Pack sunscreen and beach gear" (keydown.enter)="addItem()"
+                   list="cl-history" (focus)="loadHistory()" (change)="suggestionPicked()">
+            <!-- As you type: what you've had on your other trips -->
+            <datalist id="cl-history">
+              <option *ngFor="let h of suggestions" [value]="h.title">from your {{ h.tripName }} trip</option>
+            </datalist>
           </div>
 
           <!-- Category pills -->

@@ -27,6 +27,8 @@ export class JoinTripComponent implements OnInit {
   errorMessage = '';
   preview: InvitationPublicPreview | null = null;
   signedIn = false;
+  /** Signed in and already on this trip: offer Open, never Join again. */
+  alreadyMember = false;
   photoFailed = false;
   ownerPhotoFailed = false;
 
@@ -36,6 +38,20 @@ export class JoinTripComponent implements OnInit {
   /** Phones lead with the app; the web is behind a small link until chosen. */
   readonly isPhone = this.isAndroid || this.isIos;
   webChosen = false;
+  /**
+   * Opened inside Instagram, Facebook, LinkedIn, Snapchat or Line's own
+   * browser: Google refuses to sign in there ("disallowed_useragent"), so
+   * point people to Safari/Chrome or email sign-in instead.
+   */
+  readonly inAppBrowser: string | null = (() => {
+    const ua = navigator.userAgent;
+    if (/Instagram/i.test(ua)) return 'Instagram';
+    if (/FBAN|FBAV|FB_IAB/i.test(ua)) return 'Facebook';
+    if (/LinkedInApp/i.test(ua)) return 'LinkedIn';
+    if (/Snapchat/i.test(ua)) return 'Snapchat';
+    if (/\bLine\//i.test(ua)) return 'Line';
+    return null;
+  })();
   /** Set when "Open in the app" fell back here because the app isn't installed. */
   appMissing = false;
 
@@ -64,6 +80,7 @@ export class JoinTripComponent implements OnInit {
         this.preview = res;
         this.authService.authReady.then(() => {
           this.signedIn = !!this.authService.currentUser;
+          if (this.signedIn) this.checkMembership();
           if (!this.signedIn) localStorage.setItem('pendingJoinTrip', this.inviteId);
           this.status = 'ready';
         });
@@ -73,6 +90,18 @@ export class JoinTripComponent implements OnInit {
   }
 
   // ── What the page shows ──
+
+  /** Ask the server (as you) whether you're on this trip already. */
+  private checkMembership(): void {
+    this.tripService.getInvitation(this.inviteId).subscribe({
+      next: (res) => { this.alreadyMember = !!res?.alreadyMember; },
+      error: () => { /* Join still works; the server refuses a second join */ },
+    });
+  }
+
+  openTrip(): void {
+    if (this.preview?.trip.id) this.router.navigate(['/trip-planner', this.preview.trip.id]);
+  }
 
   get showWeb(): boolean {
     return !this.isPhone || this.webChosen || this.signedIn;
@@ -136,7 +165,7 @@ export class JoinTripComponent implements OnInit {
 
   signInWithGoogle(): void {
     this.authService.loginWithGoogle().subscribe({
-      next: (result) => { if (result.success) this.signedIn = true; },
+      next: (result) => { if (result.success) { this.signedIn = true; this.checkMembership(); } },
       error: () => {},
     });
   }
@@ -150,7 +179,7 @@ export class JoinTripComponent implements OnInit {
       width: '400px',
     });
     ref.afterClosed().subscribe(result => {
-      if (result?.type === 'authenticated') this.signedIn = true;
+      if (result?.type === 'authenticated') { this.signedIn = true; this.checkMembership(); }
     });
   }
 

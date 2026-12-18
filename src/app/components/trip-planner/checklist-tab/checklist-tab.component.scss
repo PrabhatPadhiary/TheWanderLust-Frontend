@@ -668,7 +668,7 @@
 
 .sk-item-info { flex: 1; }
 // ===== The app's look: soft white cards, no borders, bigger radii; empty states fill the space =====
-.cl-header h2, .cl-header h1 { font-family: var(--font-display, 'Playfair Display', Georgia, serif); font-size: 1.9rem; font-weight: 700; line-height: 1.15; margin-bottom: 4px; }
+.cl-header h2, .cl-header h1 { font-family: 'Poppins', sans-serif; font-size: 1.6rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; margin-bottom: 4px; }
 .cl-add-inline { border: 0 !important; border-radius: 18px; background: #fff; box-shadow: 0 4px 14px rgba(43, 63, 81, 0.06); }
 .cl-add-btn { border-radius: 999px; background: #1C2833; }
 .cl-progress-card {
@@ -698,3 +698,19 @@
 }
 @media (max-width: 900px) { .cl-empty { min-height: 280px; } }
 .cl-add-trigger { border: 0 !important; border-radius: 18px; background: #fff; box-shadow: 0 4px 14px rgba(43, 63, 81, 0.06); }
+
+// ── Phones ──
+@media (max-width: 600px) {
+  .cl-header { gap: 12px; h2, h1 { font-size: 1.35rem; } }
+  .cl-add-btn { flex-shrink: 0; white-space: nowrap; min-height: 44px; padding: 0 16px; }
+  .cl-progress-card { padding: 18px; }
+}
+
+// Header: "From other trips" beside Add Item
+.cl-head-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.cl-add-btn--ghost {
+  background: #fff;
+  color: #2B3F51;
+  box-shadow: inset 0 0 0 1.5px #C9D3DB;
+  &:hover { background: #F6F8F9; }
+}

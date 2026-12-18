@@ -1,0 +1,6 @@
+@use '../profile-head' as *;
+
+.tp-together {
+  margin-top: 18px; display: flex; flex-direction: column; gap: 8px; align-items: center;
+  font-size: 0.9rem; font-weight: 500; color: #1C2833; text-align: center;
+}

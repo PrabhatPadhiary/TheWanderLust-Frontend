@@ -165,3 +165,28 @@
   &:hover { background: #1C2833; }
   &:disabled { opacity: 0.4; cursor: default; }
 }
+
+.iid-no-time {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.86rem;
+  color: rgba(255, 255, 255, 0.75);
+
+  button {
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 999px;
+    background: transparent;
+    color: #fff;
+    font: 600 0.78rem 'Poppins', sans-serif;
+    cursor: pointer;
+  }
+}
+
+@media (max-width: 600px) {
+  .iid-time-row { flex-wrap: wrap; row-gap: 10px; }
+  .iid-notes { font-size: 16px; } // iPhone doesn't zoom in
+}

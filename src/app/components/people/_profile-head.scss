@@ -1,0 +1,93 @@
+// Shared by your profile and other travellers' profiles: the banner (cover
+// photo, else the drawn countryside, its top part), the sheet that rises over
+// it, the big round photo on the sheet's edge, and the section headings.
+
+$ink: #1C2833;
+$muted: #4F6070;
+$faint: #7F8D99;
+$accent: #D9481C;
+
+:host { display: block; background: #EEF2F4; min-height: 100vh; font-family: 'Poppins', sans-serif; color: $ink; }
+
+.pp { max-width: 760px; margin: 0 auto; padding: 84px 20px 60px; }
+
+.pp-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; }
+.pp-back {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 18px 9px 12px; border: none; border-radius: 999px;
+  background: #fff; color: #2B3F51; font-family: inherit; font-weight: 600; cursor: pointer;
+  &:hover { background: #E8EDF0; }
+}
+.pp-round {
+  width: 40px; height: 40px; border-radius: 50%; border: none; background: #fff; color: $ink;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-family: inherit; font-size: 1.1rem;
+  &:hover { background: #E8EDF0; }
+  &:disabled { opacity: 0.6; cursor: default; }
+}
+
+.pp-banner {
+  position: relative; height: clamp(170px, 34vw, 250px); border-radius: 26px 26px 0 0; overflow: hidden; background: #CFE3EE;
+  > img.cover { width: 100%; height: 100%; object-fit: cover; display: block; }
+}
+.pp-scene {
+  position: absolute; left: 0; right: 0; top: 0; aspect-ratio: 400 / 340;
+  .layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+  // Hub at (348, 128) on the 400 × 340 scene; blades shown 140 across.
+  .blades {
+    position: absolute; left: calc((348 - 70) / 400 * 100%); top: calc((128 - 70) / 340 * 100%);
+    width: calc(140 / 400 * 100%); aspect-ratio: 1; animation: pp-spin 16s linear infinite;
+  }
+}
+@keyframes pp-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .pp-scene .blades { animation: none; } }
+
+.pp-sheet {
+  position: relative; margin-top: -26px; padding: 0 22px 26px;
+  background: #fff; border-radius: 26px; border: 1px solid #E9EDF1;
+}
+.pp-me { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.pp-avatar {
+  position: relative; margin-top: -54px; width: 108px; height: 108px; border-radius: 50%;
+  border: 4px solid #fff; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); overflow: hidden;
+  background: #3F5A73; color: #fff; font-size: 2rem; font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+  img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+}
+.pp-name { margin: 12px 0 0; font-size: 1.6rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.pp-meta { margin-top: 6px; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; font-size: 0.86rem; color: $muted; }
+.pp-rank { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: $ink; }
+.pp-bio { margin: 10px auto 0; max-width: 460px; font-size: 0.92rem; line-height: 1.5; color: $ink; white-space: pre-line; overflow-wrap: anywhere; }
+.pp-counts { margin-top: 10px; font-size: 0.86rem; color: $muted; strong { color: $ink; font-weight: 600; } }
+
+.pp-section { margin-top: 26px; }
+.pp-h {
+  margin: 0 0 12px; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: $muted;
+}
+.pp-h-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; .pp-h { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+.pp-link { background: none; border: none; padding: 0; font-family: inherit; font-weight: 600; font-size: 0.85rem; color: #B23C15; cursor: pointer; text-decoration: none; white-space: nowrap; }
+
+.pp-style { display: flex; flex-wrap: wrap; gap: 10px 22px; }
+.pp-style-item { display: inline-flex; align-items: center; gap: 8px; font-size: 0.92rem; font-weight: 500; }
+.pp-style-icon { font-size: 1.15rem; }
+
+.pp-state { padding: 34px 10px; text-align: center; color: $muted;
+  .pp-state-icon { font-size: 2rem; display: block; margin-bottom: 8px; }
+  strong { display: block; color: $ink; font-size: 1.05rem; margin-bottom: 4px; }
+  p { margin: 0 auto; max-width: 340px; font-size: 0.9rem; line-height: 1.5; }
+}
+.pp-btn {
+  margin-top: 14px; padding: 10px 22px; border: none; border-radius: 999px; background: $ink; color: #fff;
+  font-family: inherit; font-weight: 600; cursor: pointer;
+  &:hover { background: #2B3F51; }
+  &:disabled { opacity: 0.6; cursor: default; }
+}
+.pp-skel { display: flex; gap: 12px; .b { flex: 1; height: 200px; border-radius: 18px; background: #EEF1F4; animation: pp-pulse 1.2s ease-in-out infinite; } }
+@keyframes pp-pulse { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .pp-skel .b { animation: none; } }
+
+@media (max-width: 600px) {
+  .pp { padding: 76px 12px 40px; }
+  .pp-sheet { padding: 0 16px 22px; }
+  .pp-banner { border-radius: 22px 22px 0 0; }
+  .pp-name { font-size: 1.4rem; }
+}

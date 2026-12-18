@@ -1,0 +1,249 @@
+// A stay: name, nights (day chips), address. Same look as the other trip pop-ups.
+
+:host { display: block; }
+
+.se {
+  display: flex;
+  flex-direction: column;
+  max-height: 88vh;
+  width: min(520px, 100vw);
+  background: #fff;
+  font-family: 'Poppins', sans-serif;
+  color: #1C2833;
+}
+
+button { font-family: 'Poppins', sans-serif; cursor: pointer; }
+
+.se-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 20px 12px;
+}
+.se-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: #FFF1E8;
+  color: #B8461C;
+}
+.se-head-text {
+  flex: 1;
+  min-width: 0;
+  h2 { margin: 0; font-size: 1.15rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  p { margin: 2px 0 0; font-size: 0.8rem; color: #5B6B79; }
+}
+.se-close {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: #F1F4F6;
+  color: #1C2833;
+}
+
+.se-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 20px 12px;
+}
+
+.se-field { margin-top: 16px; }
+.se-field > label, .se-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #7B8A97;
+}
+.se-label--gap { margin-top: 14px; }
+.se-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  .se-label { margin-bottom: 8px; }
+}
+
+input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid #DCE3E8;
+  border-radius: 12px;
+  font: 0.92rem 'Poppins', sans-serif;
+  color: #1C2833;
+  outline: none;
+  box-sizing: border-box;
+  &:focus { border-color: #2B3F51; }
+}
+
+.se-help { margin: 6px 0 0; font-size: 0.76rem; color: #7B8A97; }
+
+.se-link {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #2B3F51;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.se-days {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+.se-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  min-width: 78px;
+  padding: 8px 10px;
+  border: 1px solid #DCE3E8;
+  border-radius: 14px;
+  background: #fff;
+  color: #1C2833;
+  &.on { background: #1C2833; border-color: #1C2833; color: #fff; }
+}
+.se-day-top { font-size: 0.68rem; font-weight: 600; opacity: 0.7; }
+.se-day-date { font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+
+.se-more {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px dashed #C9D3DB;
+  border-radius: 12px;
+  background: #FAFBFC;
+  text-align: left;
+  strong { font-size: 0.86rem; font-weight: 600; color: #1C2833; }
+  span { font-size: 0.76rem; color: #7B8A97; }
+}
+
+.se-picked {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: #F6F8F9;
+  color: #D9481C;
+  span { flex: 1; min-width: 0; font-size: 0.84rem; color: #1C2833; overflow-wrap: anywhere; }
+}
+
+.se-search { position: relative; }
+.se-spin {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  border: 2px solid #DCE3E8;
+  border-top-color: #2B3F51;
+  border-radius: 50%;
+  animation: se-spin 0.8s linear infinite;
+}
+@keyframes se-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .se-spin { animation-duration: 2.4s; } }
+
+.se-results {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  border: 1px solid #EEF1F3;
+  border-radius: 12px;
+  overflow: hidden;
+  li + li { border-top: 1px solid #EEF1F3; }
+  button {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 48px;
+    padding: 8px 14px;
+    border: 0;
+    background: #fff;
+    text-align: left;
+    &:hover { background: #F6F8F9; }
+    strong { font-size: 0.86rem; font-weight: 600; }
+    span { font-size: 0.74rem; color: #7B8A97; }
+  }
+}
+
+.se-booking {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #F6F8F9;
+  p { margin: 0 0 6px; font-size: 0.82rem; color: #5B6B79; strong { color: #1C2833; } }
+}
+.se-open {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: #1C2833;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.se-error { margin: 14px 0 0; font-size: 0.8rem; color: #C0392B; }
+
+.se-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px calc(16px + env(safe-area-inset-bottom));
+  border-top: 1px solid #EEF1F3;
+}
+.se-remove {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #C0392B;
+}
+.se-save {
+  margin-left: auto;
+  min-height: 48px;
+  min-width: 140px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: #1C2833;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  &:disabled { opacity: 0.6; cursor: default; }
+}
+
+@media (max-width: 600px) {
+  .se { width: 100%; max-height: 90vh; }
+}

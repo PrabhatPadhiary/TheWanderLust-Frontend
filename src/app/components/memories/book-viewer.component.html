@@ -1,0 +1,144 @@
+<div class="bv" (touchstart)="touchStart($event)" (touchend)="touchEnd($event)">
+  <div class="bars">
+    <button type="button" *ngFor="let p of pages; let i = index" class="bar" [class.done]="i < index" [class.on]="i === index"
+            (click)="go(i)" [attr.aria-label]="'Page ' + (i + 1)"></button>
+  </div>
+  <div class="top">
+    <div class="title">{{ trip.name }}<span>{{ when }}</span></div>
+    <button type="button" class="x" (click)="close()" aria-label="Close">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+
+  <div class="stage" (click)="tap($event)">
+    <div class="sizer" [style.width.px]="W * scale" [style.height.px]="H * scale">
+      <ng-container *ngFor="let p of [page]">
+        <div class="pg" [class.anim-next]="dir === 'next'" [class.anim-prev]="dir === 'prev'"
+             [style.width.px]="W" [style.height.px]="H" [style.transform]="'scale(' + scale + ')'" [ngSwitch]="p.type">
+
+          <!-- Cover -->
+          <app-book-cover *ngSwitchCase="'cover'" class="full" [trip]="trip" [tint]="tint" [photo]="cover"></app-book-cover>
+
+          <!-- Title page -->
+          <div *ngSwitchCase="'title'" class="paper greige">
+            <div class="caps" [class.wide]="!cover" [class.long]="trip.name.length > 16">{{ trip.name }}</div>
+            <div class="cut round" *ngIf="cover" style="left:166px;top:52px;width:58px;height:58px"><img [src]="cover | sized:'cover'" alt=""></div>
+            <div class="ruled" style="top:100px"><b>WHERE WE WENT</b><span *ngFor="let l of whereWent">{{ l }}</span></div>
+            <div class="ruled" style="top:178px"><b>WHAT WE DID</b><span *ngFor="let l of whatDid">{{ l }}</span></div>
+            <div class="ruled" style="top:256px"><b>{{ crew.length > 1 ? 'WHO CAME' : 'WHO CAME ALONG' }}</b><span *ngFor="let l of whoCame">{{ l }}</span></div>
+          </div>
+
+          <!-- Collage -->
+          <div *ngSwitchCase="'collage'" class="paper greige">
+            <div class="mono year">{{ year }}</div>
+            <ng-container *ngIf="p.photos.length || cover">
+              <div class="cut" style="left:22px;top:36px;width:150px;height:176px;transform:rotate(-4deg)"><img [src]="(p.photos[0] || cover) | sized:'cover'" alt=""></div>
+              <div class="tapebit" [style.background]="tape(p)" style="left:64px;top:26px;width:64px;transform:rotate(-10deg)"></div>
+            </ng-container>
+            <div class="cut" *ngIf="p.photos[1]" style="left:112px;top:176px;width:110px;height:128px;transform:rotate(6deg)"><img [src]="p.photos[1] | sized:'cover'" alt=""></div>
+            <div class="cut round" *ngIf="p.photos[2]" style="left:20px;top:226px;width:92px;height:92px;transform:rotate(-8deg)"><img [src]="p.photos[2] | sized:'cover'" alt=""></div>
+            <div class="stamp" *ngIf="p.photos.length < 3" [style.left.px]="p.photos.length < 2 ? 120 : 20" [style.top.px]="p.photos.length < 2 ? 214 : 230">
+              <span>{{ place.toUpperCase() }}</span><i>✈</i><span>{{ year }}</span>
+            </div>
+          </div>
+
+          <!-- A planned day, with photos -->
+          <div *ngSwitchCase="'day'" class="paper" [ngClass]="paperOf(p)">
+            <ng-container *ngIf="p.photos.length; else plainDay">
+              <div class="torn" [style.clipPath]="torn(p)"><img [src]="p.photos[0] | sized:'cover'" alt=""></div>
+              <div class="stub"><b>DAY {{ dayN(p) }}</b><span *ngIf="daySub(p)">{{ daySub(p) }}</span></div>
+              <div class="polaroid" *ngIf="p.photos[1]"><div class="tapebit" [style.background]="tape(p, 1)"></div><img [src]="p.photos[1] | sized:'cover'" alt=""></div>
+              <div class="sticker" *ngIf="!p.photos[1]" [style.background]="stickerColor(p)" style="right:22px;top:224px">{{ icon(p) }}</div>
+              <ul class="hand-list" [style.width.px]="p.photos[1] ? 108 : 160">
+                <li *ngFor="let n of dayNames(p).slice(0, p.photos[1] ? 3 : 4)">{{ n }}</li>
+                <li *ngIf="items && !dayNames(p).length">A free day</li>
+              </ul>
+            </ng-container>
+            <ng-template #plainDay>
+              <div class="big-hand narrow" style="left:18px;top:8px">Day {{ dayN(p) }}</div>
+              <div class="mono" style="position:absolute;left:22px;top:66px" *ngIf="daySub(p)">{{ daySub(p) }}</div>
+              <div class="postage" *ngIf="cover && p.slot % 2 === 0; else dayStick">
+                <img [src]="cover | sized:'cover'" alt=""><span>{{ place.toUpperCase() }}</span>
+              </div>
+              <ng-template #dayStick><div class="sticker big" [style.background]="stickerColor(p)" style="right:22px;top:24px">{{ icon(p) }}</div></ng-template>
+              <svg class="trail" width="240" height="60" viewBox="0 0 240 60"><path [attr.d]="dayPath(p)" /></svg>
+              <span class="trail-plane">✈</span>
+              <div class="tapes">
+                <span *ngFor="let n of dayNames(p).slice(0, 5); let i = index" [style.background]="tape(p, i)" [style.transform]="'rotate(' + (i % 2 ? 2 : -2) + 'deg)'">{{ n }}</span>
+                <em *ngIf="items && !dayNames(p).length">A free day</em>
+              </div>
+              <div class="stamp small" *ngIf="dayNames(p).length <= 3"><span>{{ place.toUpperCase() }}</span><i>👣</i><span>DAY {{ dayN(p) }}</span></div>
+            </ng-template>
+          </div>
+
+          <!-- Story photos (no plan) -->
+          <div *ngSwitchCase="'photos'" class="paper" [ngClass]="paperOf(p)">
+            <div class="torn" *ngIf="p.photos[0]" style="height:176px" [style.clipPath]="torn(p)"><img [src]="p.photos[0] | sized:'cover'" alt=""></div>
+            <div class="torn" *ngIf="p.photos[1]" style="top:186px;height:150px" [style.clipPath]="torn(p, 'top')"><img [src]="p.photos[1] | sized:'cover'" alt=""></div>
+            <div class="caption-tape">{{ p.slot === 0 ? 'Snapshots' : 'More snapshots' }}</div>
+          </div>
+
+          <!-- The crew -->
+          <div *ngSwitchCase="'crew'" class="paper kraft">
+            <div class="big-hand" style="left:18px;top:6px">The crew</div>
+            <div class="crew">
+              <div class="member" *ngFor="let m of crew; let i = index" [style.transform]="'rotate(' + [-6, 5, -3, 7][i % 4] + 'deg)'">
+                <div class="av"><img *ngIf="m.photoUrl" [src]="m.photoUrl" alt=""><span *ngIf="!m.photoUrl">{{ (m.name || '?').charAt(0).toUpperCase() }}</span></div>
+                <span class="mname">{{ m.name }}</span>
+              </div>
+              <div class="member" *ngIf="crewMore > 0" style="transform:rotate(4deg)"><div class="av more">+{{ crewMore }}</div></div>
+            </div>
+            <div class="sticky" *ngIf="vote">
+              <b>THE BIG VOTE</b><p>{{ vote.question }}</p><span>✓ {{ vote.answer }}</span>
+            </div>
+            <div class="receipt" *ngIf="spent > 0">
+              <b>TRIP TOTAL</b><hr><div class="sum">{{ total }}</div><span *ngIf="each">{{ each }} EACH</span><i>THANK YOU!</i>
+            </div>
+          </div>
+
+          <!-- The route -->
+          <div *ngSwitchCase="'route'" class="paper grid">
+            <div class="big-hand" [class.beside-stamp]="!!cover" style="left:18px;top:6px">The route</div>
+            <div class="mono" style="position:absolute;left:22px;top:62px" *ngIf="route">
+              {{ route.count }} {{ route.geo ? 'PLACES' : 'STOPS' }}<ng-container *ngIf="route.km >= 5"> · {{ route.km | number:'1.0-0' }} KM</ng-container>
+            </div>
+            <div class="map" *ngIf="route" [style.width.px]="route.boxW" [style.height.px]="route.boxH">
+              <svg [attr.width]="route.boxW" [attr.height]="route.boxH">
+                <path *ngIf="route.points.length > 1" [attr.d]="route.path" class="rline" />
+                <circle *ngFor="let pt of route.points; let last = last" [attr.cx]="pt.x" [attr.cy]="pt.y" [attr.r]="last ? 8 : 6" [class.last]="last" />
+              </svg>
+              <span class="rlabel" *ngFor="let pt of route.points"
+                    [style.top.px]="pt.y - 10"
+                    [style.left.px]="pt.x > route.boxW / 2 ? null : pt.x + 11"
+                    [style.right.px]="pt.x > route.boxW / 2 ? route.boxW - pt.x + 11 : null"
+                    [class.right]="pt.x > route.boxW / 2">{{ pt.name }}</span>
+            </div>
+            <div class="postage small" *ngIf="cover"><img [src]="cover | sized:'cover'" alt=""></div>
+          </div>
+
+          <!-- The end -->
+          <div *ngSwitchCase="'theend'" class="paper cream end" [class.photo]="!!cover">
+            <ng-container *ngIf="cover">
+              <img class="bg" [src]="cover | sized:'cover'" alt="">
+              <div class="bg-shade"></div>
+            </ng-container>
+            <div class="end-words">
+              <div class="big-hand static">The end</div>
+              <div class="mono">{{ when }}</div>
+              <p *ngIf="line">“{{ line }}”</p>
+              <div class="stamp inline" *ngIf="!cover"><span>{{ place.toUpperCase() }}</span><i>✈</i><span>{{ year }}</span></div>
+            </div>
+          </div>
+
+          <span class="num" *ngIf="p.number && p.type !== 'theend'">{{ p.number }}</span>
+        </div>
+      </ng-container>
+    </div>
+  </div>
+
+  <div class="foot">
+    <button type="button" class="nav" (click)="prev()" [disabled]="index === 0" aria-label="Previous page">‹</button>
+    <span>{{ index + 1 }} / {{ pages.length }}</span>
+    <button type="button" class="nav" (click)="next()" aria-label="Next page">{{ index === pages.length - 1 ? '✓' : '›' }}</button>
+  </div>
+</div>

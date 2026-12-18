@@ -195,3 +195,49 @@
     color: #fff;
   }
 }
+
+// ── Lasting links: QR, share, new link ──
+.invite-loading { margin: 14px 0 0; font-size: 0.82rem; color: #7B8A97; }
+.invite-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 4px;
+}
+.invite-qr-code {
+  width: 188px;
+  height: 188px;
+  padding: 8px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #E6EBEF, 0 6px 18px rgba(28, 40, 51, 0.08);
+  ::ng-deep svg { display: block; width: 100%; height: 100%; }
+}
+.invite-qr-label { font-size: 0.74rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #7B8A97; }
+.invite-share-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #1C2833;
+  color: #fff;
+  font: 600 0.88rem 'Poppins', sans-serif;
+  cursor: pointer;
+}
+.invite-reset {
+  display: block;
+  margin: 4px auto 0;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  font: 600 0.8rem 'Poppins', sans-serif;
+  color: #C0392B;
+  cursor: pointer;
+  &:disabled { opacity: 0.6; cursor: default; }
+}

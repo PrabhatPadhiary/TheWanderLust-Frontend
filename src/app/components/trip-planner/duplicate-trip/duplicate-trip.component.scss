@@ -1,0 +1,90 @@
+:host { display: block; }
+
+.dup {
+  display: flex;
+  flex-direction: column;
+  max-height: 88vh;
+  width: min(460px, 100vw);
+  background: #fff;
+  font-family: 'Poppins', sans-serif;
+  color: #1C2833;
+}
+button { font-family: 'Poppins', sans-serif; cursor: pointer; }
+
+.dup-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px 20px 8px;
+  h2 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+  p { margin: 4px 0 0; font-size: 0.8rem; line-height: 1.45; color: #5B6B79; }
+}
+.dup-close {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  margin-left: auto;
+  border: 0;
+  border-radius: 50%;
+  background: #F1F4F6;
+  color: #1C2833;
+}
+
+.dup-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 20px 12px;
+  label {
+    display: block;
+    margin: 14px 0 8px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #7B8A97;
+  }
+  input {
+    width: 100%;
+    min-height: 46px;
+    padding: 0 14px;
+    border: 1px solid #DCE3E8;
+    border-radius: 12px;
+    background: #fff;
+    font: 0.92rem 'Poppins', sans-serif;
+    color: #1C2833;
+    outline: none;
+    box-sizing: border-box;
+    &:focus { border-color: #2B3F51; }
+  }
+}
+.dup-range { margin: 8px 0 0; font-size: 0.82rem; color: #7B8A97; &--set { color: #1C2833; font-weight: 600; } }
+.dup-help { margin: 6px 0 0; font-size: 0.76rem; color: #7B8A97; }
+.dup-link {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #2B3F51;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.dup-error { margin: 12px 0 0; font-size: 0.8rem; color: #C0392B; }
+
+.dup-foot {
+  padding: 12px 20px calc(16px + env(safe-area-inset-bottom));
+  border-top: 1px solid #EEF1F3;
+}
+.dup-save {
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: 999px;
+  background: #1C2833;
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 600;
+  &:disabled { opacity: 0.5; cursor: default; }
+}

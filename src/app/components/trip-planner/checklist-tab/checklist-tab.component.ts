@@ -4,6 +4,8 @@ import { ToastrService } from 'ngx-toastr';
 import { TripService, TripMemberResponse, ChecklistItemResponse, CreateChecklistItemDto } from '../../../services/trip.service';
 import { AuthService } from '../../../services/auth.service';
 import { AddChecklistItemModalComponent, AddChecklistItemModalData } from './add-checklist-item-modal/add-checklist-item-modal.component';
+import { ChecklistImportComponent, ChecklistImportData } from './checklist-import/checklist-import.component';
+import { TripExtrasService, OtherTripChecklistItem } from '../../../services/trip-extras.service';
 
 @Component({
   selector: 'app-checklist-tab',
@@ -116,8 +118,46 @@ export class ChecklistTabComponent implements OnInit, OnChanges {
     private tripService: TripService,
     private authService: AuthService,
     private toastr: ToastrService,
-    private dialog: MatDialog
+    private dialog: MatDialog,
+    private extras: TripExtrasService,
   ) {}
+
+  // ── From your other trips ──
+
+  /** What you've had on other trips, for suggestions as you type (loaded once). */
+  history: OtherTripChecklistItem[] = [];
+  private historyFor = '';
+
+  loadHistory(): void {
+    if (!this.tripId || this.historyFor === this.tripId) return;
+    this.historyFor = this.tripId;
+    this.extras.checklistFromOtherTrips(this.tripId).then(list => { this.history = list; }).catch(() => {});
+  }
+
+  /** Suggestions not already on this list (for the add box's datalist). */
+  get suggestions(): OtherTripChecklistItem[] {
+    const have = new Set(this.items.map(i => i.title.trim().toLowerCase()));
+    return this.history.filter(h => !have.has(h.title.trim().toLowerCase())).slice(0, 80);
+  }
+
+  /** A suggestion picked: take its category too. */
+  suggestionPicked(): void {
+    const hit = this.history.find(h => h.title === this.newItemTitle);
+    if (hit && this.categories.includes(hit.category)) this.newItemCategory = hit.category as any;
+  }
+
+  openImport(): void {
+    this.dialog.open(ChecklistImportComponent, {
+      panelClass: 'custom-dialog-container',
+      maxWidth: '480px',
+      width: '100%',
+      data: { tripId: this.tripId, existing: this.items.map(i => i.title) } as ChecklistImportData,
+    }).afterClosed().subscribe((added: ChecklistItemResponse[] | undefined) => {
+      if (!added?.length) return;
+      this.items.push(...added);
+      this.toastr.success(`${added.length} ${added.length === 1 ? 'item' : 'items'} added`);
+    });
+  }
 
   ngOnInit(): void {
     // Loading is handled by ngOnChanges when tripId is set

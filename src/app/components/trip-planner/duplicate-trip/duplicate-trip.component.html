@@ -1,0 +1,32 @@
+<div class="dup" role="dialog" aria-labelledby="dup-title">
+  <header class="dup-head">
+    <div>
+      <h2 id="dup-title">Use this plan again</h2>
+      <p>Copies the stops, saved places, checklist{{ dated ? ' and day plans' : '' }}. Expenses and people stay with the original.</p>
+    </div>
+    <button type="button" class="dup-close" (click)="close()" aria-label="Close">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  </header>
+
+  <div class="dup-body">
+    <label for="dup-name">Trip name</label>
+    <input id="dup-name" [(ngModel)]="name" maxlength="120" placeholder="Trip name" autocomplete="off">
+
+    <ng-container *ngIf="dated">
+      <label for="dup-start">New dates</label>
+      <input id="dup-start" type="date" [(ngModel)]="start" [min]="today">
+      <p class="dup-range" [class.dup-range--set]="start">{{ rangeText }}</p>
+      <button type="button" class="dup-link" *ngIf="start" (click)="start = ''">No dates for now</button>
+      <p class="dup-help" *ngIf="!start">Without dates the copy has no day plans; you can add dates later.</p>
+    </ng-container>
+
+    <p class="dup-error" *ngIf="error" role="alert">{{ error }}</p>
+  </div>
+
+  <footer class="dup-foot">
+    <button type="button" class="dup-save" (click)="save()" [disabled]="saving || !name.trim()">
+      {{ saving ? 'Copying…' : 'Create the copy' }}
+    </button>
+  </footer>
+</div>

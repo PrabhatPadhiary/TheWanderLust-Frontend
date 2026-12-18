@@ -106,21 +106,25 @@
     </div>
   </div>
 
-  <!-- ===== ACCOUNT PAGES: Favourites / My Trips / My Stories (the same glass pill as the landing pages') ===== -->
+  <!-- ===== ACCOUNT PAGES: Explore / Favourites / My Trips / My Stories (the same glass pill as the landing pages') ===== -->
   <div class="nav-links app-tabs" *ngIf="isAppPage && authService.isLoggedIn">
     <div class="nav-pill-track">
       <div class="nav-pill-bg" *ngIf="appPill >= 0"
            [style.transform]="'translateX(' + appPill * appTabWidth + 'px)'"
            [style.transition]="pillReady ? 'transform 0.45s cubic-bezier(0.22,1,0.36,1)' : 'none'"></div>
-      <button class="nav-link" type="button" [class.active]="appIndex === 0" (click)="onFavouritesClick()">
+      <a class="nav-link" routerLink="/explore" [class.active]="appIndex === 0">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>
+        Explore
+      </a>
+      <button class="nav-link" type="button" [class.active]="appIndex === 1" (click)="onFavouritesClick()">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
         Favourites
       </button>
-      <button class="nav-link" type="button" [class.active]="appIndex === 1" (click)="onTripsClick()">
+      <button class="nav-link" type="button" [class.active]="appIndex === 2" (click)="onTripsClick()">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 7V5.5A2.5 2.5 0 0 1 10.5 3h3A2.5 2.5 0 0 1 16 5.5V7"/><path d="M3 13h18"/></svg>
         My Trips
       </button>
-      <button class="nav-link" type="button" [class.active]="appIndex === 2" (click)="onJournalsClick()">
+      <button class="nav-link" type="button" [class.active]="appIndex === 3" (click)="onJournalsClick()">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
         My Stories
       </button>
@@ -132,11 +136,10 @@
 
     <!-- Trip planner: edit and delete (owner), and start a new trip -->
     <ng-container *ngIf="isTripPlanner">
-      <button class="nav-action-btn trip-icon-btn" type="button" *ngIf="tripOwner" (click)="editTrip.emit()" title="Edit trip" aria-label="Edit trip">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-      </button>
-      <button class="nav-action-btn trip-icon-btn danger" type="button" *ngIf="tripOwner" (click)="deleteTrip.emit()" title="Delete trip" aria-label="Delete trip">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+      <!-- The trip's menu (edit, invite, copy, leave, delete: by role), on every screen size -->
+      <button #tripMenuBtn class="nav-action-btn trip-menu-btn" type="button" *ngIf="tripMenuEnabled"
+              (click)="tripMenu.emit(tripMenuBtn)" title="Trip options" aria-label="Trip options" aria-haspopup="menu">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
       </button>
       <button class="plan-btn ghost" type="button" (click)="newTrip.emit()"><span>+ New trip</span></button>
     </ng-container>
@@ -220,6 +223,7 @@
       </button>
       <div class="phone-menu-panel" id="phone-menu-panel" *ngIf="phoneMenuOpen" appHoverHighlight="both" highlightItems="a">
         <a routerLink="/" [class.active]="navIndex === 0" (click)="phoneMenuOpen = false">Home</a>
+        <a routerLink="/explore" (click)="phoneMenuOpen = false">Explore</a>
         <a routerLink="/features" [class.active]="navIndex === 1" (click)="phoneMenuOpen = false">Features</a>
         <a routerLink="/community" [class.active]="navIndex === 2" (click)="phoneMenuOpen = false">Community</a>
         <a routerLink="/pricing" [class.active]="navIndex === 3" (click)="phoneMenuOpen = false">Pricing</a>
@@ -229,6 +233,16 @@
 
     <!-- App guest: Sign In -->
     <button class="sign-in-btn" *ngIf="!isLanding && !authService.isLoggedIn" (click)="onSignIn()">Sign In</button>
+
+    <!-- The bell: notifications (signed in) -->
+    <a class="bell-btn" *ngIf="authService.isLoggedIn" routerLink="/notifications"
+       [class.bell-btn--active]="isNotificationsPage"
+       [attr.aria-label]="unread ? 'Notifications, ' + unread + ' new' : 'Notifications'">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+      </svg>
+      <span class="bell-count" *ngIf="unread" aria-hidden="true">{{ unreadLabel }}</span>
+    </a>
 
     <!-- User avatar + dropdown (all pages when logged in) -->
     <div class="user-menu-wrapper" *ngIf="authService.isLoggedIn">
@@ -246,8 +260,10 @@
         </div>
         <div class="user-dropdown-divider"></div>
         <button class="user-dropdown-item" (mousedown)="goTo('/profile')">Profile</button>
+        <button class="user-dropdown-item" (mousedown)="goTo('/explore')">Explore</button>
         <button class="user-dropdown-item" (mousedown)="onTripsClick()">My trips</button>
         <button class="user-dropdown-item" (mousedown)="onJournalsClick()">My stories</button>
+        <button class="user-dropdown-item" (mousedown)="goTo('/liked-stories')">Liked stories</button>
         <button class="user-dropdown-item" (mousedown)="onFavouritesClick()">Favourites</button>
         <div class="user-dropdown-divider"></div>
         <button class="user-dropdown-item" (mousedown)="goTo('/settings')">Settings</button>

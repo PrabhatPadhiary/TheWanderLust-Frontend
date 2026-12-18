@@ -1,7 +1,7 @@
 <div class="invite-dialog">
   <div class="invite-header">
     <h4>Invite to "{{ data.tripName }}"</h4>
-    <button class="invite-close" (click)="close()">
+    <button class="invite-close" (click)="close()" aria-label="Close">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
         <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
       </svg>
@@ -9,12 +9,10 @@
   </div>
 
   <div class="invite-body">
-    <p class="invite-desc">Choose a role and generate a shareable invite link.</p>
-
     <!-- Role selector -->
     <label class="invite-label">Invite as</label>
-    <div class="invite-role-selector">
-      <button class="invite-role-btn" [class.active]="selectedRole === 'member'" (click)="selectedRole = 'member'">
+    <div class="invite-role-selector" role="radiogroup" aria-label="Invite as">
+      <button class="invite-role-btn" role="radio" [attr.aria-checked]="selectedRole === 'member'" [class.active]="selectedRole === 'member'" (click)="pickRole('member')">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
           <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
@@ -22,7 +20,7 @@
         Editor
         <span class="role-hint">Can add and edit content</span>
       </button>
-      <button class="invite-role-btn" [class.active]="selectedRole === 'viewer'" (click)="selectedRole = 'viewer'">
+      <button class="invite-role-btn" role="radio" [attr.aria-checked]="selectedRole === 'viewer'" [class.active]="selectedRole === 'viewer'" (click)="pickRole('viewer')">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
           <circle cx="12" cy="12" r="3"/>
@@ -32,19 +30,19 @@
       </button>
     </div>
 
-    <!-- Generate button -->
-    <button class="invite-generate-btn" (click)="generateLink()" [disabled]="generating" *ngIf="!inviteUrl">
-      {{ generating ? 'Generating...' : 'Generate invite link' }}
-    </button>
+    <p class="invite-loading" *ngIf="loading">Getting the link…</p>
+    <p class="invite-error" *ngIf="error" role="alert">{{ error }}</p>
 
-    <!-- Error -->
-    <p class="invite-error" *ngIf="error">{{ error }}</p>
+    <ng-container *ngIf="inviteUrl">
+      <!-- QR: a friend next to you scans it -->
+      <div class="invite-qr">
+        <div class="invite-qr-code" *ngIf="qr" [innerHTML]="qr" role="img" [attr.aria-label]="'QR code for the ' + roleLabel + ' invite link'"></div>
+        <span class="invite-qr-label">Scan to join as {{ roleLabel }}</span>
+      </div>
 
-    <!-- Generated link -->
-    <div *ngIf="inviteUrl">
       <label class="invite-label">Invite link ({{ roleLabel }})</label>
       <div class="invite-link-row">
-        <input type="text" class="invite-link-input" [value]="inviteUrl" readonly (click)="selectInput($event)">
+        <input type="text" class="invite-link-input" [value]="inviteUrl" readonly (click)="selectInput($event)" aria-label="Invite link">
         <button class="invite-copy-btn" [class.copied]="copied" (click)="copyLink()">
           <svg *ngIf="!copied" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
@@ -56,7 +54,14 @@
           {{ copied ? 'Copied!' : 'Copy' }}
         </button>
       </div>
-      <p class="invite-expires">Link expires in 48 hours</p>
-    </div>
+      <button class="invite-share-btn" *ngIf="canShare" (click)="share()">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
+        Share link
+      </button>
+      <p class="invite-expires">The same link every time. Anyone with it can join, up to 20 people.</p>
+      <button class="invite-reset" *ngIf="data.isOwner" (click)="resetLink()" [disabled]="resetting">
+        {{ resetting ? 'Making a new link…' : 'Make a new link' }}
+      </button>
+    </ng-container>
   </div>
 </div>

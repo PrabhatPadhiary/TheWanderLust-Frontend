@@ -1,4 +1,6 @@
-import { Component, OnInit, HostListener, ViewChild, ElementRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, HostListener, ViewChild, ElementRef } from '@angular/core';
+import { Subscription } from 'rxjs';
+import { AuthGateModalComponent } from '../auth-gate-modal/auth-gate-modal.component';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
@@ -20,6 +22,11 @@ import { ManageDestinationsModalComponent, ManageDestinationsModalData } from '.
 import { RescheduleWarningModalComponent, RescheduleWarningData } from './modals/reschedule-warning-modal/reschedule-warning-modal.component';
 import { ManageMembersModalComponent, ManageMembersModalData } from './modals/manage-members-modal/manage-members-modal.component';
 import { TripPlanModalComponent, TripPlanModalData } from './modals/trip-plan-modal/trip-plan-modal.component';
+import { DuplicateTripComponent, DuplicateTripData, DuplicateTripResult } from './duplicate-trip/duplicate-trip.component';
+import { TripExtrasService, messageFrom } from '../../services/trip-extras.service';
+import { StoryActionsService } from '../../services/story-actions.service';
+import { StayEditorComponent, StayEditorData, StayEditorResult } from './stay-editor/stay-editor.component';
+import { applyStayResult, nightsOf } from './stay-editor/stays';
 
 @Component({
   selector: 'app-trip-planner',
@@ -27,7 +34,7 @@ import { TripPlanModalComponent, TripPlanModalData } from './modals/trip-plan-mo
   styleUrls: ['./trip-planner.component.scss'],
   standalone: false
 })
-export class TripPlannerComponent implements OnInit {
+export class TripPlannerComponent implements OnInit, OnDestroy {
   user: UserResponse | null = null;
   destination: string = '';
   placeId: string = '';
@@ -45,6 +52,8 @@ export class TripPlannerComponent implements OnInit {
   // Destinations list (primary + added)
   destinations: { id?: string; googlePlaceId?: string; name: string; startDate: string | null; endDate: string | null; latitude?: number; longitude?: number; places?: TripPlaceDetailResponse[] }[] = [];
   primaryPlaceId: string = ''; // for back-to-destination nav
+  /** The main stop's id (name on cards, cover photo). */
+  primaryDestinationId: string | null = null;
 
   // Trip members
   members: TripMemberResponse[] = [];
@@ -116,7 +125,9 @@ export class TripPlannerComponent implements OnInit {
     private authService: AuthService,
     public favouritesService: FavouritesService,
     private tripService: TripService,
-    private loaderService: LoaderService
+    private loaderService: LoaderService,
+    private extras: TripExtrasService,
+    private actions: StoryActionsService,
   ) {}
 
   ngOnInit(): void {
@@ -128,6 +139,19 @@ export class TripPlannerComponent implements OnInit {
     if (tabParam && ['overview', 'itinerary', 'budget', 'checklist', 'travellers'].includes(tabParam)) {
       this.activeTab = tabParam as any;
     }
+    // Opened from a notification: that day, or that expense / poll / stop.
+    this.readFocus(this.route.snapshot.queryParamMap);
+    this.focusSub = this.route.queryParamMap.subscribe(q => {
+      // Same trip, another notification: move there too.
+      if (q.get('at') && q.get('at') !== this.focusAt) {
+        const tab = q.get('tab');
+        if (tab && ['overview', 'itinerary', 'budget', 'checklist'].includes(tab)) {
+          if (tab === 'itinerary' && q.get('day')) this.itineraryStartDate = q.get('day');
+          this.activeTab = tab as any;
+        }
+        this.readFocus(q);
+      }
+    });
 
     this.user = state?.user || this.authService.currentUser;
     this.destination = state?.destination || '';
@@ -163,6 +187,7 @@ export class TripPlannerComponent implements OnInit {
               this.currentUserRole = (me?.role as any) || 'viewer';
             }
 
+            this.primaryDestinationId = trip.primaryDestinationId || trip.destinations?.slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0))[0]?.id || null;
             if (trip.destinations && trip.destinations.length > 0) {
               this.destinations = trip.destinations
                 .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
@@ -207,10 +232,11 @@ export class TripPlannerComponent implements OnInit {
         this.travellers = state.travellers || 0;
         this.tripLoading = false; // header data available from state immediately
         window.history.replaceState(state, '', `/trip-planner/${tripId}`);
-        load(); // still fetch full destinations in background
+        this.whenSignedIn(load); // still fetch full destinations in background
       } else {
-        load();
+        this.whenSignedIn(load);
       }
+      this.watchSignOut();
     }
 
     if (this.placeId) {
@@ -218,6 +244,117 @@ export class TripPlannerComponent implements OnInit {
     } else {
       this.loading = false;
     }
+  }
+
+  // ── Signed in only: a trip is private to the people on it ──
+
+  private authSub?: Subscription;
+
+  /** Load the trip once signed in; signed out, ask (or leave if they don't). */
+  private whenSignedIn(load: () => void): void {
+    this.authService.authReady.then(() => {
+      if (this.authService.currentUser) { load(); return; }
+      this.loaderService.hide();
+      this.dialog.open(AuthGateModalComponent, {
+        data: { heading: 'Sign in to open this trip' },
+        panelClass: 'auth-gate-dialog',
+        maxWidth: '420px',
+        width: '400px',
+      }).afterClosed().subscribe(result => {
+        if (result?.type === 'authenticated' && this.authService.currentUser) {
+          this.user = this.authService.currentUser;
+          load();
+        } else {
+          this.router.navigate(['/'], { replaceUrl: true });
+        }
+      });
+    });
+  }
+
+  /**
+   * Signing out leaves the trip: nothing of it
+   * stays on screen, and nothing can be changed as someone who's gone.
+   */
+  private watchSignOut(): void {
+    let signedIn = !!this.authService.currentUser;
+    this.authSub = this.authService.currentUser$.subscribe(user => {
+      if (user) { signedIn = true; return; }
+      if (!signedIn) return;
+      signedIn = false;
+      this.dialog.closeAll();
+      this.loaderService.hide();
+      this.router.navigate(['/'], { replaceUrl: true });
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.authSub?.unsubscribe();
+    this.focusSub?.unsubscribe();
+    if (this.focusTimer) clearTimeout(this.focusTimer);
+  }
+
+  // ── Opened from a notification: go to its exact spot ──
+
+  focus: string | null = null;
+  focusId: string | null = null;
+  /** Kept after the scroll, so the Polls card can open its ended polls when they load. */
+  focusPollId: string | null = null;
+  private focusStarted = 0;
+  private focusAt: string | null = null;
+  private focusSub?: Subscription;
+  private focusTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private readFocus(q: import('@angular/router').ParamMap): void {
+    this.focusAt = q.get('at');
+    const day = q.get('day');
+    if (q.get('tab') === 'itinerary' && day && /^\d{4}-\d{2}-\d{2}$/.test(day)) this.itineraryStartDate = day;
+    this.focus = q.get('focus');
+    this.focusId = q.get('focusId');
+    if (this.focus === 'poll') this.focusPollId = this.focusId;
+    this.focusStarted = Date.now();
+    if (this.focus) this.seekFocus(this.focusStarted);
+  }
+
+  /** The element for the focus, once it's on the page. */
+  private focusElement(): HTMLElement | null {
+    const id = this.focusId || '';
+    switch (this.focus) {
+      case 'expense': return id ? document.querySelector<HTMLElement>(`[data-focus="expense-${CSS.escape(id)}"]`) : null;
+      case 'poll': {
+        // That poll; the Polls card only if it never shows up (deleted).
+        const poll = id ? document.querySelector<HTMLElement>(`[data-focus="poll-${CSS.escape(id)}"]`) : null;
+        return poll || (!id || Date.now() - this.focusStarted > 4000 ? document.querySelector<HTMLElement>('.polls-card') : null);
+      }
+      case 'announcements': return document.querySelector<HTMLElement>('.ann-card');
+      case 'spots': return document.querySelector<HTMLElement>('.dest-detail-panel');
+      case 'travellers': return document.querySelector<HTMLElement>('.members-row');
+      default: return null;
+    }
+  }
+
+  /** Wait (up to 10s) for the trip and the card to load, then scroll to it and flash it. */
+  private seekFocus(startedAt: number): void {
+    if (typeof document === 'undefined') return;
+    if (this.focusTimer) clearTimeout(this.focusTimer);
+    const ready = !this.tripLoading && !this.loading;
+    // A stop's saved spots: pick that stop first.
+    if (ready && this.focus === 'spots' && this.focusId) {
+      const i = this.destinations.findIndex(d => d.id === this.focusId);
+      if (i >= 0 && i !== this.activeDestIndex) this.selectDest(i);
+    }
+    const el = ready ? this.focusElement() : null;
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.remove('wl-focus-flash');
+      void el.offsetWidth; // restart the flash
+      el.classList.add('wl-focus-flash');
+      setTimeout(() => el.classList.remove('wl-focus-flash'), 2400);
+      if (this.focus === 'travellers' && this.members.length) this.showMembersDropdown = true;
+      this.focus = null;
+      return;
+    }
+    if (Date.now() - startedAt > 10_000) { this.focus = null; return; }
+    this.focusTimer = setTimeout(() => this.seekFocus(startedAt), 250);
   }
 
   mapStatus(status: string): string {
@@ -297,7 +434,7 @@ export class TripPlannerComponent implements OnInit {
   readonly nightsLabel = nightsLabel;
   readonly dayLabel = dayLabel;
 
-  private loadGlance(): void {
+  loadGlance(): void {
     if (!this.tripId) return;
     this.tripService.getItinerary(this.tripId).subscribe({
       next: (items) => { this.glanceItems = items || []; },
@@ -382,7 +519,136 @@ export class TripPlannerComponent implements OnInit {
 
   @ViewChild('placeDetailSection') placeDetailSection!: ElementRef;
 
+  // ── The trip's menu (⋯ in the top bar), by role ──
+
+  async openTripMenu(anchor?: HTMLElement): Promise<void> {
+    if (!this.tripId || !this.currentUserRole) return;
+    const options = [
+      ...(this.isOwner ? [{ key: 'edit', label: 'Edit trip' }] : []),
+      ...(this.canInvite ? [{ key: 'invite', label: 'Invite people' }] : []),
+      { key: 'copy', label: 'Use this plan again' },
+      ...(!this.isOwner ? [{ key: 'leave', label: 'Leave trip', danger: true }] : []),
+      ...(this.isOwner ? [{ key: 'delete', label: 'Delete trip', danger: true }] : []),
+    ];
+    const key = await this.actions.choose({ title: this.tripName || 'This trip', options }, anchor);
+    if (key === 'edit') this.openEditTripModal();
+    if (key === 'invite') this.openInviteModal();
+    if (key === 'copy') this.openDuplicate();
+    if (key === 'leave') this.confirmLeave();
+    if (key === 'delete') this.openDeleteTripConfirm();
+  }
+
+  openDuplicate(): void {
+    const data: DuplicateTripData = { tripId: this.tripId, tripName: this.tripName || this.destination, fromDate: this.fromDate, toDate: this.toDate };
+    this.dialog.open<DuplicateTripComponent, DuplicateTripData, DuplicateTripResult>(DuplicateTripComponent,
+      { data, panelClass: 'custom-dialog-container', maxWidth: '460px', width: '100%' })
+      .afterClosed().subscribe(created => {
+        if (!created?.id) return;
+        this.toastr.success(`"${created.name}" is ready`);
+        this.router.navigate(['/trip-planner', created.id]);
+      });
+  }
+
+  /** Leave a trip you joined. Not while money's owed either way: settle up first. */
+  async confirmLeave(): Promise<void> {
+    const name = this.tripName || 'this trip';
+    const balances = await this.extras.getBalances(this.tripId).catch(() => null);
+    const me = balances?.people.find(p => p.userId === this.authService.currentUser?.id);
+    if (me && Math.abs(me.net) >= 0.5) {
+      const amount = `${this.tripCurrency}${Math.abs(me.net).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+      const go = await this.actions.choose({
+        title: 'Settle up first',
+        message: me.net < 0
+          ? `You still owe ${amount} on this trip. Settle up before you leave.`
+          : `You're still owed ${amount} on this trip. Settle up before you leave.`,
+        options: [{ key: 'budget', label: 'Go to Budget' }],
+      });
+      if (go === 'budget') this.setActiveTab('budget');
+      return;
+    }
+    const ok = await this.actions.choose({
+      title: `Leave "${name}"?`,
+      message: 'You won\'t see the plan any more. Expenses you paid or shared stay on the trip. Someone can invite you back.',
+      options: [{ key: 'leave', label: 'Leave trip', danger: true }],
+    });
+    if (ok !== 'leave') return;
+    try {
+      await this.extras.leaveTrip(this.tripId);
+      this.toastr.success(`You left "${name}"`);
+      this.router.navigate(['/my-trips']);
+    } catch (err: any) {
+      const conflict = err?.status === 409 && err?.error?.message;
+      this.toastr.error(conflict || messageFrom(err, 'Couldn\'t leave the trip. Please try again.'));
+    }
+  }
+
+  /** Make a stop the main destination: its name on cards, its photo. */
+  async makePrimary(dest: { id?: string; name: string; googlePlaceId?: string }): Promise<void> {
+    if (!dest.id || !this.canEdit) return;
+    try {
+      const res = await this.extras.setPrimaryDestination(this.tripId, dest.id);
+      this.primaryDestinationId = res.primaryDestinationId || dest.id;
+      this.destination = res.primaryDestination || dest.name;
+      if (dest.googlePlaceId) this.primaryPlaceId = dest.googlePlaceId;
+      this.toastr.success(`${dest.name} is now the main destination`);
+    } catch (err) {
+      this.toastr.error(messageFrom(err, 'Couldn\'t change it. Please try again.'));
+    }
+  }
+
+  isPrimaryDest(dest: { id?: string } | null | undefined, index: number): boolean {
+    return this.primaryDestinationId ? dest?.id === this.primaryDestinationId : index === 0;
+  }
+
+  // ── Stays ──
+
+  /** A stay's nights for its card: "3 nights · Sat 10 Jan → Tue 13 Jan". */
+  /** "3 nights · 10–13 Jan" (or "10 Jan–2 Feb" across months): short enough for the card. */
+  stayNightsText(place: TripPlaceDetailResponse): string {
+    const n = nightsOf(place);
+    if (!n) return '';
+    const c = Math.round((Date.parse(n.to) - Date.parse(n.from)) / 86400000);
+    const fmt = (k: string, month: boolean) => new Date(`${k}T00:00:00Z`)
+      .toLocaleDateString('en-GB', month ? { day: 'numeric', month: 'short', timeZone: 'UTC' } : { day: 'numeric', timeZone: 'UTC' });
+    const sameMonth = n.from.slice(0, 7) === n.to.slice(0, 7);
+    return `${c} ${c === 1 ? 'night' : 'nights'} · ${fmt(n.from, !sameMonth)}–${fmt(n.to, true)}`;
+  }
+
+  /** Open a stay (or, with none, add one made by hand on the open stop). */
+  openStay(place: TripPlaceDetailResponse | null, event?: Event, night?: string | null): void {
+    event?.stopPropagation();
+    if (!this.tripId) return;
+    const stop = place
+      ? this.destinations.find(d => (d.places || []).some(p => p.id === place.id))
+      : this.destinations[this.activeDestIndex];
+    const data: StayEditorData = {
+      tripId: this.tripId,
+      stay: place,
+      destinationId: stop?.id || null,
+      destinations: this.destinations,
+      fromDate: this.fromDate,
+      toDate: this.toDate,
+      canEdit: this.canEdit,
+      night: night || null,
+    };
+    this.dialog.open<StayEditorComponent, StayEditorData, StayEditorResult>(StayEditorComponent,
+      { data, panelClass: 'custom-dialog-container', maxWidth: '520px', width: '100%' })
+      .afterClosed().subscribe(result => this.stayChanged(result));
+  }
+
+  /** A stay saved or removed (here or from the plan): the lists and the glance follow. */
+  stayChanged(result: StayEditorResult): void {
+    if (!result) return;
+    this.destinations = applyStayResult(this.destinations as any, result as any) as any;
+    if ('removed' in result && this.selectedTripPlace?.id === result.removed) this.closePlaceDetail();
+    this.toastr.success('removed' in result ? 'Stay removed' : 'Stay saved');
+    // The server adds or moves the check-in and check-out in the plan.
+    this.loadGlance();
+  }
+
   openPlaceDetail(place: TripPlaceDetailResponse): void {
+    // A stay made by hand isn't on Google: open the stay itself.
+    if (place.isCustom) { this.openStay(place); return; }
     // If same place clicked, close it
     if (this.selectedTripPlace?.placeId === place.placeId) {
       this.closePlaceDetail();
@@ -545,7 +811,8 @@ export class TripPlannerComponent implements OnInit {
           name: d.name,
           startDate: d.startDate,
           endDate: d.endDate
-        }))
+        })),
+        primaryDestinationId: this.primaryDestinationId,
       } as ManageDestinationsModalData
     });
 
@@ -838,7 +1105,7 @@ export class TripPlannerComponent implements OnInit {
   openInviteModal(): void {
     this.dialog.open(InviteModalComponent, {
       panelClass: 'custom-dialog-container',
-      data: { tripId: this.tripId, tripName: this.tripName || this.destination } as InviteModalData
+      data: { tripId: this.tripId, tripName: this.tripName || this.destination, isOwner: this.isOwner } as InviteModalData
     });
   }
 

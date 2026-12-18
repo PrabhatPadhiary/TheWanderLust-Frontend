@@ -40,9 +40,9 @@
 
       <!-- Author row -->
       <div class="jd-author-row">
-        <span class="jd-avatar" [style.background]="authorColor">{{ authorInitial }}</span>
+        <a class="jd-avatar" [style.background]="authorColor" [routerLink]="['/traveller', journal.author.id]" tabindex="-1" aria-hidden="true">{{ authorInitial }}</a>
         <div class="jd-author-info">
-          <span class="jd-author-name">{{ journal.author.name }}</span>
+          <a class="jd-author-name" [routerLink]="['/traveller', journal.author.id]">{{ journal.author.name }}</a>
           <span class="jd-author-meta">{{ journal.destination }}</span>
         </div>
         <button class="jd-more-btn" (click)="openStoryMenu($event)" aria-label="More options for this story" title="More options">
@@ -168,7 +168,7 @@
             <span class="jd-comment-avatar" [style.background]="getCommentColor(c)">{{ getCommentInitial(c) }}</span>
             <div class="jd-comment-body">
               <div class="jd-comment-meta">
-                <strong>{{ c.author.name }}</strong>
+                <a class="jd-comment-author" [routerLink]="['/traveller', c.author.id]">{{ c.author.name }}</a>
                 <span class="jd-comment-time">{{ relativeTime(c.createdAt) }}</span>
                 <button class="jd-comment-more" *ngIf="isMyComment(c) || authService.isLoggedIn"
                         (click)="openCommentMenu(c, $event)"
@@ -206,7 +206,9 @@
         </div>
         <div class="jd-stat-row">
           <span class="jd-stat-label">Likes</span>
-          <span class="jd-stat-value">{{ likesCount }}</span>
+          <button type="button" class="jd-stat-value jd-likes-btn" *ngIf="likesCount > 0" (click)="openLikers()"
+                  [attr.aria-label]="likesCount + (likesCount === 1 ? ' like' : ' likes') + '. See who liked it'">{{ likesCount }} · See who</button>
+          <span class="jd-stat-value" *ngIf="likesCount <= 0">0</span>
         </div>
       </div>
 

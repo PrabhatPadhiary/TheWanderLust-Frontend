@@ -161,20 +161,9 @@
           </p>
         </div>
 
-        <!-- Per person card -->
-        <div class="budget-per-person-card" *ngIf="uniquePayers.length > 0">
-          <div class="budget-section-header">
-            <span>Per person</span>
-          </div>
-          <div class="person-row" *ngFor="let name of uniquePayers">
-            <div class="person-avatar">{{ getPersonInitial(name) }}</div>
-            <span class="person-name">{{ name | wlName }}</span>
-            <span class="person-amount">{{ currency }}{{ getPersonTotal(name) | number }}</span>
-          </div>
-          <p class="split-note" *ngIf="uniquePayers.length > 1">
-            Split is uneven — expenses paid by different people.
-          </p>
-        </div>
+        <!-- Who owes whom (splits and repayments included), from the server -->
+        <app-settle-up-card [tripId]="tripId" [tripName]="tripName" [currency]="currency"
+                            [isOwner]="isOwner" [refreshKey]="balancesKey"></app-settle-up-card>
       </div>
 
       <!-- Right: Expense log -->
@@ -195,7 +184,7 @@
         </div>
 
         <div class="expense-list">
-          <div class="expense-item" *ngFor="let exp of filteredExpenses">
+          <div class="expense-item" *ngFor="let exp of filteredExpenses" [attr.data-focus]="'expense-' + exp.id">
             <div class="expense-icon" [style.background]="categoryColors[exp.category] + '18'">
               <ng-container [ngSwitch]="exp.category">
                 <svg *ngSwitchCase="'stay'" viewBox="0 0 24 24" width="14" height="14" fill="none" [style.stroke]="categoryColors[exp.category]" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>

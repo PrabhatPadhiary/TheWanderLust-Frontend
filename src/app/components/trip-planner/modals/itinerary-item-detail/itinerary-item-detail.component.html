@@ -33,7 +33,11 @@
   <!-- Time section -->
   <div class="iid-section">
     <span class="iid-label">Time</span>
-    <div class="iid-time-row">
+    <div class="iid-no-time" *ngIf="!hasTime">
+      <span>No set time · {{ slotLabel }}</span>
+      <button type="button" (click)="hasTime = true">Add a time</button>
+    </div>
+    <div class="iid-time-row" *ngIf="hasTime">
       <div class="iid-time-field">
         <span class="iid-time-sub">Start</span>
         <div class="iid-time-picker" (click)="startDropdownOpen = !startDropdownOpen; endDropdownOpen = false; $event.stopPropagation()">

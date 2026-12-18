@@ -1,0 +1,168 @@
+// Settle up on the Budget tab: a white card like the others there.
+
+:host { display: block; }
+
+button { font-family: 'Poppins', sans-serif; cursor: pointer; }
+
+.su-card {
+  background: #fff;
+  border-radius: 24px;
+  padding: 20px 22px;
+  box-shadow: 0 8px 24px rgba(43, 63, 81, 0.07);
+  font-family: 'Poppins', sans-serif;
+  color: #1C2833;
+}
+
+.su-title {
+  margin: 0 0 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7B8A97;
+}
+
+.su-mine {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 500;
+  strong { font-size: 1.6rem; font-weight: 700; margin-left: 4px; }
+}
+.su-mine--square { font-size: 1.2rem; font-weight: 700; color: #2E7D52; }
+.su-math { margin: 4px 0 14px; font-size: 0.78rem; color: #7B8A97; }
+
+.su-square {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #EEF8F2;
+  color: #2E7D52;
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+.su-rows { display: flex; flex-direction: column; gap: 6px; }
+.su-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 14px;
+  background: #F6F8F9;
+}
+.su-row-text { flex: 1; min-width: 0; font-size: 0.86rem; overflow-wrap: anywhere; strong { font-weight: 600; } }
+.su-row-amount { flex-shrink: 0; font-size: 0.92rem; font-weight: 700; }
+.su-settle {
+  flex-shrink: 0;
+  min-height: 36px;
+  min-width: 72px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #1C2833;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  &:disabled { opacity: 0.6; cursor: default; }
+}
+
+.su-upi { margin-top: 10px; }
+.su-upi-nudge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px dashed #E3B79F;
+  border-radius: 14px;
+  background: #FFF8F2;
+  color: #9A3A12;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: left;
+}
+.su-upi-form {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #FFF8F2;
+  label { display: block; margin-bottom: 6px; font-size: 0.76rem; font-weight: 600; color: #5B6B79; }
+}
+.su-upi-line {
+  display: flex;
+  gap: 8px;
+  input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid #DCE3E8;
+    border-radius: 12px;
+    font: 0.9rem 'Poppins', sans-serif;
+    outline: none;
+    &:focus { border-color: #2B3F51; }
+  }
+  button {
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background: #D9481C;
+    color: #fff;
+    font-size: 0.82rem;
+    font-weight: 600;
+    &:disabled { opacity: 0.5; cursor: default; }
+  }
+}
+.su-upi-error { margin: 8px 0 0; font-size: 0.78rem; color: #C0392B; }
+.su-upi-note { margin: 8px 0 0; font-size: 0.74rem; color: #7B8A97; }
+
+.su-more {
+  display: block;
+  margin-top: 12px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #2B3F51;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.su-more + .su-rows { margin-top: 6px; }
+
+.su-history {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    border-bottom: 1px solid #EEF1F3;
+    font-size: 0.82rem;
+  }
+}
+.su-history-text { flex: 1; min-width: 0; color: #5B6B79; }
+.su-history-amount { font-weight: 600; color: #2E7D52; }
+.su-undo {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #F1F4F6;
+  color: #2B3F51;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .su-card { padding: 18px 16px; border-radius: 20px; }
+}

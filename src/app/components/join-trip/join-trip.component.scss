@@ -46,9 +46,10 @@
 
   h1 {
     margin: 8px 0 0;
-    font-family: var(--font-display, 'Playfair Display', Georgia, serif);
-    font-size: 1.75rem;
-    line-height: 1.15;
+    font-family: 'Poppins', sans-serif; // like the app's trip name
+    font-size: 1.5rem;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
     font-weight: 700;
     overflow-wrap: anywhere;
   }
@@ -92,6 +93,11 @@
 
 .join-app, .join-web { display: flex; flex-direction: column; gap: 10px; }
 .join-web-lead { margin: 0 0 2px; font-size: 0.88rem; font-weight: 600; }
+
+.join-inapp {
+  margin: 0; padding: 12px 14px; border-radius: var(--radius-md, 16px);
+  background: #FFF6E5; color: #6B4A12; font-size: 0.84rem; line-height: 1.5;
+}
 
 .join-app-note { margin: 0; font-size: 0.86rem; font-weight: 600; color: var(--ink, #1C2833); }
 .join-app-tip { margin: 2px 0 0; font-size: 0.78rem; color: var(--faint, #7F8D99); text-align: center; }
@@ -179,9 +185,11 @@
 @keyframes join-spin { to { transform: rotate(360deg); } }
 
 .join-brand {
-  font-family: var(--font-display, 'Playfair Display', Georgia, serif);
-  font-size: 1.1rem; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 1rem; font-weight: 700;
   color: var(--slate-dark, #2B3F51); text-decoration: none;
+  img { width: 28px; height: 28px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

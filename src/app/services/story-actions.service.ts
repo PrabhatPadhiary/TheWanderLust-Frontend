@@ -90,6 +90,23 @@ export class StoryActionsService {
     }
   }
 
+  /** Report someone's profile: pick a reason, then send. */
+  async reportProfile(person: { id: string; name: string }): Promise<void> {
+    if (!(await this.signedIn())) return;
+    const reason = await this.choose({
+      title: `Why are you reporting ${person.name}?`,
+      message: 'Your report is anonymous.',
+      options: REPORT_REASONS.map(r => ({ key: r.key, label: r.label })),
+    });
+    if (!reason) return;
+    try {
+      await firstValueFrom(this.journals.reportUser(person.id, reason));
+      this.toastr.success('Thanks for letting us know. We\'ll review this profile within 24 hours.');
+    } catch {
+      this.toastr.error('Couldn\'t send the report. Please try again.');
+    }
+  }
+
   // ── Menus ───────────────────────────────────────────────────────────────
 
   private async ownMenu(story: StoryRef, anchor?: HTMLElement | null): Promise<StoryOutcome> {

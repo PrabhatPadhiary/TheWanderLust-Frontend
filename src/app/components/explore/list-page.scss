@@ -1,0 +1,19 @@
+@use 'explore' as *;
+
+:host { display: block; background: $frost; min-height: 100vh; }
+.lp { @include page; }
+.back { @include back-btn; }
+.lp-head { margin-bottom: 18px;
+  h1 { margin: 14px 0 2px; font-size: 1.8rem; font-weight: 700; }
+  p { margin: 0; color: $muted; font-size: 0.9rem; } }
+h2 { @include section-title; margin: 30px 0 4px; }
+.sub-h { margin: 0 0 12px; color: $muted; font-size: 0.85rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px;
+  @media (max-width: 640px) { grid-template-columns: repeat(2, 1fr); gap: 10px; } }
+.card { @include place-card; }
+.skel { cursor: default; &:hover { transform: none; box-shadow: none; }
+  .ph { @include skeleton; } .l1, .l2 { height: 12px; border-radius: 6px; margin: 4px 0 8px; @include skeleton; } .l2 { width: 60%; } }
+.pill { @include pill-btn; }
+.note { padding: 18px; background: #fff; border: 1px solid $line; border-radius: 20px; color: $muted; font-size: 0.9rem;
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: space-between; }
+.credit { @include google-credit; }

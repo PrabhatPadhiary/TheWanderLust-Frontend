@@ -1,0 +1,92 @@
+<section class="ann-card" *ngIf="visible" aria-labelledby="ann-title">
+  <header class="ann-head">
+    <h3 id="ann-title">Announcements</h3>
+    <button type="button" class="ann-post-btn" *ngIf="isOwner && draft === null && items.length" (click)="startPost()">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      Post
+    </button>
+  </header>
+
+  <!-- Composer (owner) -->
+  <form class="ann-compose" *ngIf="draft !== null" (ngSubmit)="save()">
+    <textarea name="draft" [(ngModel)]="draft" rows="3" placeholder="e.g. Flight PNR AB123. Meet at Gate 4 by 6am."
+              [attr.aria-label]="editing ? 'Edit announcement' : 'New announcement'"></textarea>
+    <div class="ann-compose-foot">
+      <span class="ann-count" [class.ann-count--over]="tooLong">{{ draftTrimmed.length }}/{{ maxLength }}</span>
+      <button type="button" class="ann-btn ann-btn--ghost" (click)="cancel()">Cancel</button>
+      <button type="submit" class="ann-btn ann-btn--primary" [disabled]="!draftTrimmed || tooLong || saving">
+        {{ saving ? (editing ? 'Saving…' : 'Posting…') : (editing ? 'Save' : 'Post to everyone') }}
+      </button>
+    </div>
+    <p class="ann-compose-note" *ngIf="!editing">Everyone on the trip gets a notification.</p>
+  </form>
+
+  <!-- Nothing yet (owner): quick starts -->
+  <div class="ann-empty" *ngIf="!items.length && draft === null">
+    <p>Share flight details, a meeting point or what to bring. Everyone on the trip is notified.</p>
+    <div class="ann-starts">
+      <button type="button" *ngFor="let s of quickStarts" (click)="startPost(s.text)">{{ s.label }}</button>
+      <button type="button" class="ann-starts-own" (click)="startPost()">Write your own</button>
+    </div>
+  </div>
+
+  <!-- The newest: pinned -->
+  <article class="ann-pinned" *ngIf="pinned as a">
+    <div class="ann-pinned-top">
+      <span class="ann-pin" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+      </span>
+      <span class="ann-new" *ngIf="isNew(a)">New</span>
+      <button type="button" class="ann-menu" *ngIf="isOwner" #menuBtn (click)="openMenu(a, menuBtn)" aria-label="Edit or delete">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+      </button>
+    </div>
+    <p class="ann-text"><ng-container *ngTemplateOutlet="smart; context: { $implicit: a.text }"></ng-container></p>
+    <div class="ann-codes" *ngIf="codes(a.text).length">
+      <button type="button" *ngFor="let c of codes(a.text)" (click)="copy(c)" [class.ann-code--done]="copied === c">
+        {{ copied === c ? 'Copied' : 'Copy ' + c }}
+      </button>
+    </div>
+    <footer class="ann-by">
+      <span class="ann-avatar" aria-hidden="true">
+        <img *ngIf="a.author?.photoUrl" [src]="a.author!.photoUrl! | sized:'avatar'" alt="" referrerpolicy="no-referrer">
+        <span *ngIf="!a.author?.photoUrl">{{ initial(a) }}</span>
+      </span>
+      {{ firstName(a) }} · {{ when(a.createdAt) }}<span *ngIf="a.editedAt"> · edited</span>
+    </footer>
+  </article>
+
+  <!-- Earlier -->
+  <div class="ann-earlier" *ngIf="items.length > 1">
+    <h4>Earlier</h4>
+    <div class="ann-row" *ngFor="let a of earlier; trackBy: trackById" [class.ann-row--open]="openEarlierId === a.id">
+      <button type="button" class="ann-row-main" (click)="openEarlierId = openEarlierId === a.id ? null : a.id" [attr.aria-expanded]="openEarlierId === a.id">
+        <span class="ann-row-text">
+          <ng-container *ngIf="openEarlierId !== a.id">{{ a.text }}</ng-container>
+          <ng-container *ngIf="openEarlierId === a.id"><ng-container *ngTemplateOutlet="smart; context: { $implicit: a.text }"></ng-container></ng-container>
+        </span>
+        <span class="ann-row-when">{{ when(a.createdAt) }}</span>
+      </button>
+      <div class="ann-row-actions" *ngIf="openEarlierId === a.id">
+        <button type="button" *ngFor="let c of codes(a.text)" (click)="copy(c)">{{ copied === c ? 'Copied' : 'Copy ' + c }}</button>
+        <ng-container *ngIf="isOwner">
+          <button type="button" (click)="startEdit(a)">Edit</button>
+          <button type="button" class="ann-danger" (click)="confirmDelete(a)">Delete</button>
+        </ng-container>
+      </div>
+    </div>
+    <button type="button" class="ann-more" *ngIf="hiddenCount > 0" (click)="showAll = !showAll">
+      {{ showAll ? 'Show less' : 'Show ' + hiddenCount + ' more' }}
+    </button>
+  </div>
+</section>
+
+<!-- Links open, phone numbers call, times stand out -->
+<ng-template #smart let-text>
+  <ng-container *ngFor="let p of parts(text)">
+    <ng-container *ngIf="p.kind === 'text'">{{ p.text }}</ng-container>
+    <a *ngIf="p.kind === 'link'" [href]="p.href" target="_blank" rel="noopener noreferrer" (click)="$event.stopPropagation()">{{ p.text }}</a>
+    <a *ngIf="p.kind === 'phone'" [href]="p.href" (click)="$event.stopPropagation()">{{ p.text }}</a>
+    <strong *ngIf="p.kind === 'time'" class="ann-time">{{ p.text }}</strong>
+  </ng-container>
+</ng-template>

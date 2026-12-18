@@ -1,3 +1,4 @@
+import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { Component, OnInit, inject } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { Subject } from 'rxjs';
@@ -45,15 +46,22 @@ export class WriteJournalComponent implements OnInit {
   // Section 2: Your Story
   journalTitle = '';
   journalBody = '';
-  storyPhotos: { file: File; preview: string }[] = [];
-  /** Editing: the story's photos already saved (removing one takes effect on save). */
-  existingPhotos: { id: string; url: string }[] = [];
+  /**
+   * The story's photos in the order they'll show (the first is the cover):
+   * saved ones (`id`, when editing) and new ones (`file`), mixed as arranged.
+   */
+  photos: { key: string; url: string; id?: string; file?: File }[] = [];
+  private photoKey = 0;
+  /** Editing: the saved photos' order when the story loaded. */
+  private savedOrder: string[] = [];
+  /** Removed on this save (they may still be listed for a moment). */
+  private deletedIds = new Set<string>();
   private removedPhotoIds: string[] = [];
   /** Same as the app: up to 10 photos a story. */
   readonly MAX_PHOTOS = 10;
 
   get photoCount(): number {
-    return this.existingPhotos.length + this.storyPhotos.length;
+    return this.photos.length;
   }
 
   // Image validation
@@ -108,6 +116,9 @@ export class WriteJournalComponent implements OnInit {
         this.editJournalId = params['edit'];
         this.isEditMode = true;
         this.loadJournalForEdit(this.editJournalId!);
+      } else if (params['tripId']) {
+        // "How was your trip?" (a notification): start the story from that trip.
+        this.onTripSelect(params['tripId']);
       }
     });
   }
@@ -143,9 +154,10 @@ export class WriteJournalComponent implements OnInit {
         this.visibility = (journal.visibility as 'public' | 'private') || 'public';
         this.proTips = journal.proTips || '';
         this.selectedVibes = journal.vibes || [];
-        this.existingPhotos = [...(journal.photos || [])]
+        this.photos = [...(journal.photos || [])]
           .sort((a, b) => a.order - b.order)
-          .map(p => ({ id: p.id, url: p.url }));
+          .map(p => ({ key: `s${p.id}`, id: p.id, url: p.url }));
+        this.savedOrder = this.photos.map(p => p.id!);
         this.removedPhotoIds = [];
 
         // Places
@@ -269,7 +281,7 @@ export class WriteJournalComponent implements OnInit {
       const reader = new FileReader();
       reader.onload = (e) => {
         this.pendingPhotos--;
-        this.storyPhotos.push({ file, preview: e.target?.result as string });
+        this.photos.push({ key: `n${++this.photoKey}`, file, url: e.target?.result as string });
       };
       reader.onerror = () => { this.pendingPhotos--; };
       reader.readAsDataURL(file);
@@ -307,13 +319,48 @@ export class WriteJournalComponent implements OnInit {
 
   private pendingPhotos = 0;
 
-  removeStoryPhoto(index: number): void {
-    this.storyPhotos.splice(index, 1);
+  removePhoto(index: number): void {
+    const [photo] = this.photos.splice(index, 1);
+    if (photo?.id) this.removedPhotoIds.push(photo.id);
   }
 
-  removeExistingPhoto(index: number): void {
-    const [photo] = this.existingPhotos.splice(index, 1);
-    if (photo) this.removedPhotoIds.push(photo.id);
+  /** Drag a photo to a new place (the first one is the cover). */
+  dropPhoto(e: CdkDragDrop<unknown>): void {
+    moveItemInArray(this.photos, e.previousIndex, e.currentIndex);
+  }
+
+  /** The same without dragging: one step earlier (-1) or later (+1). */
+  movePhoto(index: number, by: -1 | 1): void {
+    const to = index + by;
+    if (to < 0 || to >= this.photos.length) return;
+    moveItemInArray(this.photos, index, to);
+  }
+
+  /**
+   * After saving: put the photos in the order arranged here. New photos are
+   * added after the saved ones, so their ids come from the server first.
+   * Only called when the order isn't already that.
+   */
+  private applyPhotoOrder(journalId: string, uploadedAll: boolean): void {
+    const wanted = this.photos;
+    const keptIds = wanted.filter(p => p.id).map(p => p.id!);
+    const newCount = wanted.filter(p => p.file).length;
+    const naturalOrder = keptIds.every((id, i) => wanted[i]?.id === id)
+      && this.savedOrder.filter(id => keptIds.includes(id)).every((id, i) => keptIds[i] === id);
+    if (naturalOrder || (newCount > 0 && !uploadedAll)) return;
+    const send = (newIds: string[]) => {
+      let n = 0;
+      const ids = wanted.map(p => p.id || newIds[n++]).filter(Boolean) as string[];
+      this.journalService.reorderPhotos(journalId, ids).subscribe({ error: () => {} });
+    };
+    if (!newCount) { send([]); return; }
+    this.journalService.getPhotos(journalId).subscribe({
+      next: list => {
+        const added = [...list].sort((a, b) => a.order - b.order).map(p => p.id).filter(id => !keptIds.includes(id) && !this.deletedIds.has(id));
+        if (added.length === newCount) send(added);
+      },
+      error: () => {},
+    });
   }
 
   // Places
@@ -476,20 +523,24 @@ export class WriteJournalComponent implements OnInit {
 
         // Photos removed while editing go now (failures just leave them).
         if (journalId) {
-          this.removedPhotoIds.forEach(photoId =>
-            this.journalService.deletePhoto(journalId, photoId).subscribe({ error: () => {} }));
+          this.removedPhotoIds.forEach(photoId => {
+            this.deletedIds.add(photoId);
+            this.journalService.deletePhoto(journalId, photoId).subscribe({ error: () => {} });
+          });
           this.removedPhotoIds = [];
         }
 
-        if (this.storyPhotos.length > 0 && journalId) {
+        const newFiles = this.photos.filter(p => p.file).map(p => p.file!);
+        if (newFiles.length > 0 && journalId) {
           // Signal uploading state → navigate → upload in background
           this.uploadState.setUploading(journalId, this.journalTitle.trim());
           this.router.navigate(['/community']);
 
-          const files = this.storyPhotos.map(p => p.file);
+          const files = newFiles;
           this.journalService.uploadPhotos(journalId, files).subscribe({
             next: ({ failed }) => {
               if (failed === 0) {
+                this.applyPhotoOrder(journalId, true);
                 this.uploadState.setDone();
                 return;
               }
@@ -506,7 +557,8 @@ export class WriteJournalComponent implements OnInit {
             }
           });
         } else {
-          // No photos — navigate immediately
+          // No new photos — navigate immediately (saved ones may have moved)
+          if (journalId) this.applyPhotoOrder(journalId, true);
           if (this.isEditMode) {
             this.toastr.success('Story updated!');
           } else {

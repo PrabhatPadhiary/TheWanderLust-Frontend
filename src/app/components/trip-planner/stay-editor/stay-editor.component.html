@@ -1,0 +1,93 @@
+<div class="se" role="dialog" aria-labelledby="se-title">
+  <header class="se-head">
+    <span class="se-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3 18v-6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v6h-2v-2H5v2H3zm2-4h14v-2a1 1 0 0 0-1-1H6a1 1 0 0 0-1 1v2zm2-6V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2h-2V6H9v2H7z"/></svg>
+    </span>
+    <div class="se-head-text">
+      <h2 id="se-title">{{ title }}</h2>
+      <p>{{ nightsLine }}</p>
+    </div>
+    <button type="button" class="se-close" (click)="close()" aria-label="Close">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  </header>
+
+  <div class="se-body">
+    <!-- Name (stays made by hand) -->
+    <div class="se-field" *ngIf="isCustom && !readOnly">
+      <label for="se-name">Name</label>
+      <input id="se-name" [ngModel]="name" (ngModelChange)="nameChanged($event)" maxlength="200"
+             placeholder="Name, e.g. Airbnb in Shibuya" autocomplete="off" [attr.autofocus]="isNew ? '' : null">
+      <p class="se-help" *ngIf="isNew">Airbnb, a friend's place, anything not on the map. Pasting a booking link works too.</p>
+    </div>
+
+    <!-- Nights -->
+    <div class="se-field" *ngIf="!readOnly">
+      <div class="se-label-row">
+        <span class="se-label">Check in</span>
+        <button type="button" class="se-link" *ngIf="checkIn" (click)="clearNights()">I don't know the dates yet</button>
+      </div>
+      <p class="se-help" *ngIf="!days.length">Set the trip's dates to pick nights.</p>
+      <div class="se-days" *ngIf="days.length" role="radiogroup" aria-label="Check-in day">
+        <button type="button" *ngFor="let d of checkInDays" class="se-day" role="radio"
+                [class.on]="d === checkIn" [attr.aria-checked]="d === checkIn" (click)="pickCheckIn(d)">
+          <span class="se-day-top">{{ dayTag(d) }}</span>
+          <span class="se-day-date">{{ dayLabel(d) }}</span>
+        </button>
+      </div>
+      <ng-container *ngIf="checkIn">
+        <span class="se-label se-label--gap">Check out</span>
+        <div class="se-days" role="radiogroup" aria-label="Check-out day">
+          <button type="button" *ngFor="let d of checkOutDays" class="se-day" role="radio"
+                  [class.on]="d === checkOut" [attr.aria-checked]="d === checkOut" (click)="checkOut = d">
+            <span class="se-day-top">{{ dayTag(d) }}</span>
+            <span class="se-day-date">{{ dayLabel(d) }}</span>
+          </button>
+        </div>
+      </ng-container>
+    </div>
+
+    <!-- Address (stays made by hand): for the map and directions -->
+    <div class="se-field" *ngIf="isCustom && !readOnly">
+      <div class="se-picked" *ngIf="placeId">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+        <span>{{ placeLabel || 'Address saved' }}</span>
+        <button type="button" class="se-link" (click)="changeAddress()">Change</button>
+      </div>
+      <button type="button" class="se-more" *ngIf="!placeId && !addressOpen" (click)="addressOpen = true">
+        <strong>Address</strong><span>for the map and directions</span>
+      </button>
+      <ng-container *ngIf="!placeId && addressOpen">
+        <label for="se-addr">Address</label>
+        <div class="se-search">
+          <input id="se-addr" [ngModel]="query" (ngModelChange)="queryChanged($event)" placeholder="Search the street or building" autocomplete="off">
+          <span class="se-spin" *ngIf="searching" aria-hidden="true"></span>
+        </div>
+        <ul class="se-results" *ngIf="results.length">
+          <li *ngFor="let r of results">
+            <button type="button" (click)="pickAddress(r)">
+              <strong>{{ r.name }}</strong>
+              <span *ngIf="r.secondary">{{ r.secondary }}</span>
+            </button>
+          </li>
+        </ul>
+      </ng-container>
+    </div>
+
+    <!-- What a stay already has: shown, kept -->
+    <div class="se-booking" *ngIf="bookingUrl || data.stay?.confirmationCode || (readOnly && data.stay?.notes)">
+      <p *ngIf="data.stay?.confirmationCode">Confirmation: <strong>{{ data.stay?.confirmationCode }}</strong></p>
+      <p *ngIf="readOnly && data.stay?.notes">{{ data.stay?.notes }}</p>
+      <a *ngIf="bookingLinkOk" class="se-open" [href]="bookingUrl" target="_blank" rel="noopener">Open booking</a>
+    </div>
+
+    <p class="se-error" *ngIf="error" role="alert">{{ error }}</p>
+  </div>
+
+  <footer class="se-foot" *ngIf="!readOnly">
+    <button type="button" class="se-remove" *ngIf="!isNew" (click)="remove()" [disabled]="saving">Remove stay</button>
+    <button type="button" class="se-save" (click)="save()" [disabled]="saving">
+      {{ saving ? 'Saving…' : (isNew ? 'Add stay' : 'Save') }}
+    </button>
+  </footer>
+</div>

@@ -133,12 +133,49 @@
       </div>
     </div>
 
+    <!-- Split (groups only) -->
+    <div class="exp-field" *ngIf="canSplit">
+      <label id="exp-split-label">Split</label>
+      <div class="split-modes" role="radiogroup" aria-labelledby="exp-split-label">
+        <button type="button" *ngFor="let m of splitModes" class="split-mode" role="radio"
+                [class.active]="splitMode === m.key" [attr.aria-checked]="splitMode === m.key"
+                (click)="setSplitMode(m.key)">{{ m.label }}</button>
+      </div>
+
+      <ul class="split-list">
+        <li *ngFor="let m of data.members" class="split-person"
+            [class.off]="splitMode === 'equal' ? !splitWith.has(m.userId) : !(+(splitValues[m.userId] || 0) > 0)">
+          <div class="member-avatar-sm">{{ getMemberInitial(m.name) }}</div>
+          <span class="split-name">{{ m.name | wlName }}</span>
+          <button *ngIf="splitMode === 'equal'" type="button" class="split-tick" role="checkbox"
+                  [attr.aria-checked]="splitWith.has(m.userId)" [attr.aria-label]="'Include ' + m.name"
+                  (click)="toggleSplitPerson(m.userId)">
+            <svg *ngIf="splitWith.has(m.userId)" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </button>
+          <label *ngIf="splitMode !== 'equal'" class="split-input">
+            <span *ngIf="splitMode === 'amount'" class="split-unit">{{ data.currency }}</span>
+            <input type="text" inputmode="decimal" [ngModel]="splitValues[m.userId] || ''"
+                   (ngModelChange)="setSplitValue(m.userId, $event)" placeholder="0"
+                   [attr.aria-label]="(splitMode === 'amount' ? 'Amount for ' : 'Percent for ') + m.name">
+            <span *ngIf="splitMode === 'percent'" class="split-unit">%</span>
+          </label>
+        </li>
+      </ul>
+
+      <div class="split-foot">
+        <span class="split-status" [class.ok]="splitStatus.tone === 'ok'" [class.warn]="splitStatus.tone === 'warn'" aria-live="polite">{{ splitStatus.text }}</span>
+        <button type="button" class="split-rest" *ngIf="splitMode !== 'equal' && canSplitRest" (click)="splitRestEvenly()">Split the rest evenly</button>
+      </div>
+    </div>
+
     <!-- Notes -->
     <div class="exp-field">
       <label>Notes <span class="optional">(optional)</span></label>
       <input type="text" [(ngModel)]="notes" placeholder="Any additional details...">
     </div>
   </div>
+
+  <p class="exp-error" *ngIf="error" role="alert">{{ error }}</p>
 
   <div class="exp-modal-footer">
     <button class="exp-cancel-btn" (click)="cancel()" [disabled]="saving">Cancel</button>

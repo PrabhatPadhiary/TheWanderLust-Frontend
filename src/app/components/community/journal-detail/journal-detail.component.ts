@@ -371,6 +371,16 @@ export class JournalDetailComponent implements OnInit, OnDestroy {
     return !!this.journal && this.storyActions.isMine(this.journal);
   }
 
+  /** Who liked it (the list loads with the profile pages, on demand). */
+  async openLikers(): Promise<void> {
+    if (!this.journal) return;
+    const { LikersDialogComponent } = await import('../../people/people.module');
+    this.dialog.open(LikersDialogComponent, {
+      data: { journalId: this.journal.id, count: this.likesCount },
+      maxWidth: '420px', width: '400px',
+    });
+  }
+
   async openStoryMenu(event?: Event): Promise<void> {
     if (!this.journal) return;
     const outcome = await this.storyActions.openMenu(this.journal, event?.currentTarget as HTMLElement | null);

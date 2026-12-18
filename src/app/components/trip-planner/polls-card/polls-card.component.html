@@ -1,0 +1,97 @@
+<section class="polls-card" *ngIf="visible" aria-labelledby="polls-title">
+  <header class="polls-head">
+    <h3 id="polls-title">Polls</h3>
+    <button type="button" class="polls-new" *ngIf="canEdit && polls.length" (click)="newPoll()">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      New poll
+    </button>
+  </header>
+
+  <!-- Nothing yet (editors) -->
+  <div class="polls-empty" *ngIf="!polls.length">
+    <p>Can't agree where to eat or what to do? Ask everyone and let them vote.</p>
+    <button type="button" class="polls-start" (click)="newPoll()">Start a poll</button>
+  </div>
+
+  <ng-container *ngFor="let poll of openPolls; trackBy: trackById">
+    <ng-container *ngTemplateOutlet="pollTpl; context: { $implicit: poll }"></ng-container>
+  </ng-container>
+
+  <ng-container *ngIf="closedPolls.length">
+    <button type="button" class="polls-closed-toggle" (click)="showClosed = !showClosed" [attr.aria-expanded]="showClosed || !openPolls.length">
+      {{ (showClosed || !openPolls.length) ? 'Ended polls' : 'Show ' + closedPolls.length + ' ended ' + (closedPolls.length === 1 ? 'poll' : 'polls') }}
+    </button>
+    <ng-container *ngIf="showClosed || !openPolls.length">
+      <ng-container *ngFor="let poll of closedPolls; trackBy: trackById">
+        <ng-container *ngTemplateOutlet="pollTpl; context: { $implicit: poll }"></ng-container>
+      </ng-container>
+    </ng-container>
+  </ng-container>
+</section>
+
+<ng-template #pollTpl let-poll>
+  <article class="poll" [attr.data-focus]="'poll-' + poll.id" [class.poll--closed]="poll.isClosed" [class.poll--needs-vote]="poll.canVote && !poll.isClosed && !poll.myOptionId">
+    <div class="poll-top">
+      <div class="poll-titles">
+        <h4>{{ poll.question }}</h4>
+        <p class="poll-meta">
+          <span *ngIf="whenLabel(poll) as w">{{ w }} · </span>{{ asker(poll) }} asked<span *ngIf="closesLabel(poll) as c"> · {{ c }}</span>
+        </p>
+      </div>
+      <button type="button" class="poll-menu" *ngIf="poll.canManage" #menuBtn (click)="openMenu(poll, menuBtn)" aria-label="Poll options" [disabled]="busy[poll.id]">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+      </button>
+    </div>
+
+    <p class="poll-hint" *ngIf="poll.canVote && !poll.isClosed && !poll.myOptionId">Tap an option to vote.</p>
+
+    <ul class="poll-options" role="list">
+      <li *ngFor="let o of poll.options; trackBy: trackById">
+        <button type="button" class="poll-option"
+                [class.poll-option--mine]="poll.myOptionId === o.id"
+                [class.poll-option--lead]="isLeading(poll, o)"
+                [disabled]="!poll.canVote || poll.isClosed"
+                [attr.aria-pressed]="poll.myOptionId === o.id"
+                (click)="vote(poll, o)">
+          <span class="poll-bar" [style.width.%]="share(poll, o)" aria-hidden="true"></span>
+          <span class="poll-check" aria-hidden="true">
+            <svg *ngIf="poll.myOptionId === o.id" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+          </span>
+          <span class="poll-option-text">{{ o.text }}</span>
+          <span class="poll-option-count">{{ o.votes }}<span class="poll-pct" *ngIf="poll.totalVotes"> · {{ share(poll, o) }}%</span></span>
+        </button>
+      </li>
+    </ul>
+
+    <div class="poll-foot">
+      <button type="button" class="poll-voters-btn" *ngIf="poll.totalVotes" (click)="toggleVoters(poll)" [attr.aria-expanded]="votersOpen.has(poll.id)">
+        {{ poll.totalVotes }} {{ poll.totalVotes === 1 ? 'vote' : 'votes' }} · {{ votersOpen.has(poll.id) ? 'Hide' : 'See' }} who voted
+      </button>
+      <span class="poll-standing">{{ standing(poll) }}</span>
+    </div>
+
+    <div class="poll-voters" *ngIf="votersOpen.has(poll.id)">
+      <div class="poll-voters-row" *ngFor="let o of poll.options">
+        <ng-container *ngIf="o.voters.length">
+          <span class="poll-voters-label">{{ o.text }}</span>
+          <span class="poll-voter" *ngFor="let v of o.voters">
+            <span class="poll-avatar" aria-hidden="true">
+              <img *ngIf="v.photoUrl" [src]="v.photoUrl | sized:'avatar'" alt="" referrerpolicy="no-referrer">
+              <span *ngIf="!v.photoUrl">{{ initial(v.name) }}</span>
+            </span>
+            {{ v.name.split(' ')[0] }}
+          </span>
+        </ng-container>
+      </div>
+    </div>
+
+    <!-- Closed with a clear winner and a day: put it on the plan -->
+    <button type="button" class="poll-add" *ngIf="canAddWinner(poll)" (click)="addWinner(poll)" [disabled]="busy[poll.id] === 'add'">
+      {{ busy[poll.id] === 'add' ? 'Adding…' : 'Add ' + winner(poll)?.text + ' to the plan' }}
+    </button>
+    <p class="poll-added" *ngIf="poll.isClosed && poll.itineraryItemId">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      On the plan
+    </p>
+  </article>
+</ng-template>

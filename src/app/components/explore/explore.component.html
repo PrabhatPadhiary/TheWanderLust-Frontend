@@ -1,0 +1,80 @@
+<app-navbar></app-navbar>
+<div class="ex">
+  <header class="ex-hero">
+    <h1>Explore</h1>
+    <p>Find your next trip: search a place, pick a kind of trip, or see what's around you.</p>
+    <div class="ex-search"><app-place-search placeholder="Search a city, country or place"></app-place-search></div>
+  </header>
+
+  <section class="ex-sec">
+    <h2>Explore by category</h2>
+    <div class="cats">
+      <a class="cat" *ngFor="let c of categories" [routerLink]="['/explore/category', c.theme]">
+        <img [src]="c.image" [alt]="c.name" loading="lazy">
+        <span class="cat-name"><span aria-hidden="true">{{ c.icon }}</span> {{ c.name }}</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="ex-sec">
+    <div class="sec-head">
+      <h2>Near you</h2>
+      <a *ngIf="nearState === 'done' && nearby.length" routerLink="/explore/nearby" class="see-all">See all</a>
+    </div>
+
+    <div class="near-ask" *ngIf="nearState === 'ask' || nearState === 'denied' || nearState === 'failed' || nearState === 'locating'">
+      <div class="near-icon" aria-hidden="true">📍</div>
+      <div class="near-text">
+        <b *ngIf="nearState !== 'denied' && nearState !== 'failed'">See sights around you</b>
+        <b *ngIf="nearState === 'denied'">Location is off</b>
+        <b *ngIf="nearState === 'failed'">Couldn't load places near you</b>
+        <span *ngIf="nearState !== 'denied'">Things to see within 30 km, nearest first.</span>
+        <span *ngIf="nearState === 'denied'">Allow location for this site in your browser, then try again.</span>
+      </div>
+      <button type="button" class="pill" (click)="loadNearby()" [disabled]="nearState === 'locating'">
+        {{ nearState === 'locating' ? 'Finding you…' : nearState === 'ask' ? 'Show places near me' : 'Try again' }}
+      </button>
+    </div>
+
+    <div class="rail" *ngIf="nearState === 'loading'">
+      <div class="card skel" *ngFor="let i of [1,2,3,4]"><div class="ph"></div><div class="tx"><div class="l1"></div><div class="l2"></div></div></div>
+    </div>
+
+    <ng-container *ngIf="nearState === 'done'">
+      <p class="empty" *ngIf="!nearby.length">No sights found within 30 km.</p>
+      <div class="rail" *ngIf="nearby.length">
+        <button type="button" class="card" *ngFor="let p of nearby" (click)="openNearby(p)">
+          <div class="ph">
+            <img *ngIf="p.photoUrl" [src]="p.photoUrl" [alt]="p.name" loading="lazy">
+            <span class="ph-empty" *ngIf="!p.photoUrl">🏞️</span>
+          </div>
+          <div class="tx">
+            <div class="nm">{{ p.name }}</div>
+            <div class="sub">{{ p.vicinity }}</div>
+            <div class="meta">
+              <span *ngIf="p.rating"><span class="star">★</span> {{ p.rating | number:'1.1-1' }}</span>
+              <span>{{ distance(p) }}</span>
+            </div>
+          </div>
+        </button>
+      </div>
+      <p class="credit" *ngIf="nearby.length">Places and photos from Google Maps</p>
+    </ng-container>
+  </section>
+
+  <section class="ex-sec">
+    <h2>Around the world</h2>
+    <p class="sec-sub">Famous places for every kind of trip.</p>
+    <div class="rail">
+      <button type="button" class="card" *ngFor="let p of picks" (click)="openPick(p)">
+        <div class="ph"><img [src]="p.image" [alt]="p.name" loading="lazy"></div>
+        <div class="tx">
+          <div class="nm">{{ p.name }}</div>
+          <div class="sub">{{ p.country }}</div>
+        </div>
+      </button>
+    </div>
+  </section>
+</div>
+
+<app-place-panel-host [place]="panel" [isOpen]="panelOpen" (close)="panelOpen = false"></app-place-panel-host>

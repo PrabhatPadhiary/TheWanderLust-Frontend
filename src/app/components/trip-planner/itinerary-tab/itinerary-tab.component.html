@@ -20,7 +20,7 @@
   </div>
 
   <!-- Legend -->
-  <div class="itinerary-legend">
+  <div class="itinerary-legend" [class.itinerary-legend--list]="view === 'list'">
     <span class="legend-dest" *ngIf="activeDest">
       <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
@@ -36,13 +36,78 @@
     <span class="legend-item">
       <span class="legend-dot" style="background: #67C194;"></span> Stay
     </span>
+    <div class="view-switch" role="group" aria-label="How to show the day">
+      <button type="button" [class.view-switch--on]="view === 'list'" [attr.aria-pressed]="view === 'list'" (click)="setView('list')">List</button>
+      <button type="button" [class.view-switch--on]="view === 'calendar'" [attr.aria-pressed]="view === 'calendar'" (click)="setView('calendar')">Calendar</button>
+    </div>
   </div>
 
-  <!-- Main layout: timeline + unscheduled sidebar -->
-  <div class="itinerary-split">
+  <!-- Calendar only shows stops with a clock time: say when some are elsewhere. -->
+  <button type="button" class="untimed-note" *ngIf="view === 'calendar' && activeDayUntimedCount > 0" (click)="setView('list')">
+    {{ activeDayUntimedCount }} {{ activeDayUntimedCount === 1 ? 'stop has' : 'stops have' }} no set time. See the list →
+  </button>
 
-    <!-- Left: Absolute-positioned schedule -->
-    <div class="schedule-col" #scheduleCol
+  <!-- The day's weather (now or in the forecast) -->
+  <app-day-sky *ngIf="daySky as sky" [sky]="sky" [place]="daySkyPlace"></app-day-sky>
+
+  <!-- Tonight: where you sleep after this day -->
+  <button type="button" class="tonight" *ngIf="tonight as t" (click)="openTonight()"
+          [attr.aria-label]="'Tonight at ' + t.name + ', night ' + t.night + ' of ' + t.of + '. Opens the stay.'">
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    <span class="tonight-text">Tonight at <strong>{{ t.name }}</strong><span class="tonight-of"> · night {{ t.night }} of {{ t.of }}</span></span>
+    <svg class="tonight-chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+  </button>
+  <button type="button" class="tonight tonight--ask" *ngIf="askTonight" (click)="chooseTonight()">
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    <span class="tonight-text">No stay added for tonight</span>
+    <span class="tonight-add">Add</span>
+  </button>
+
+  <!-- Main layout: timeline (or the day list) + unscheduled sidebar -->
+  <div class="itinerary-split" [class.itinerary-split--list]="view === 'list'">
+
+    <!-- List: the day by part of the day, like the app -->
+    <div class="day-list" *ngIf="view === 'list'">
+      <section class="slot-group" *ngFor="let slot of slots">
+        <header class="slot-head">
+          <h4>{{ slot.label }}</h4>
+          <button type="button" class="slot-add-btn" (click)="openAdd(slot.key)" [attr.aria-expanded]="addingSlot === slot.key">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Add
+          </button>
+        </header>
+
+        <button type="button" class="stop-row" *ngFor="let item of itemsInSlot(slot.key)"
+                [style.--cat]="getCategoryColor(item.category)" (click)="openItemDetail(item, $event)">
+          <span class="stop-bar" aria-hidden="true"></span>
+          <span class="stop-text">
+            <strong>{{ item.title }}</strong>
+            <span class="stop-meta">
+              <span *ngIf="timeLabel(item)">{{ timeLabel(item) }} · </span>{{ getCategoryLabel(item.category) }}
+            </span>
+          </span>
+          <svg class="stop-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+
+        <p class="slot-empty" *ngIf="itemsInSlot(slot.key).length === 0 && addingSlot !== slot.key">Nothing planned</p>
+
+        <form class="slot-add" *ngIf="addingSlot === slot.key" (ngSubmit)="submitSlotAdd()">
+          <input class="slot-add-input" name="addTitle" [(ngModel)]="addTitle" placeholder="e.g. Cab to the airport" autocomplete="off" enterkeyhint="done">
+          <div class="quick-add-categories">
+            <button type="button" class="quick-add-cat" *ngFor="let c of ['activity','food','stay','transport','other']"
+                    [class.quick-add-cat--active]="addCategory === c" (click)="addCategory = c">{{ getCategoryLabel(c) }}</button>
+          </div>
+          <div class="quick-add-actions">
+            <button type="submit" class="quick-add-submit" [disabled]="!addTitle.trim()">Add</button>
+            <button type="button" class="quick-add-cancel" (click)="addingSlot = null">Cancel</button>
+          </div>
+          <p class="slot-add-hint" *ngIf="unscheduledPlaces.length">Or tap one of your saved places below.</p>
+        </form>
+      </section>
+    </div>
+
+    <!-- Calendar: absolute-positioned schedule -->
+    <div class="schedule-col" #scheduleCol *ngIf="view === 'calendar'"
          cdkDropList
          id="schedule-drop-zone"
          [cdkDropListData]="activeDayItems"
@@ -67,7 +132,7 @@
              (mousedown)="onItemMouseDown($event, item)"
              (click)="openItemDetail(item, $event)">
           <strong>{{ item.title }}</strong>
-          <span class="cal-item-time">{{ formatTimeDisplay(item.startTime!) }} – {{ formatTimeDisplay(item.endTime!) }}</span>
+          <span class="cal-item-time">{{ timeLabel(item) }}</span>
           <span class="cal-item-cat">{{ getCategoryLabel(item.category) }}</span>
           <button class="cal-item-remove" (click)="removeItem(item); $event.stopPropagation()" (mousedown)="$event.stopPropagation()">
             <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -100,6 +165,7 @@
     <div class="unscheduled-col">
 
       <h3 class="unscheduled-heading">Unscheduled</h3>
+      <p class="unscheduled-hint" *ngIf="view === 'list'">Tap a place to add it to {{ activeDayLabel }}.</p>
 
       <div class="unscheduled-dest-sections"
            cdkDropList
@@ -125,13 +191,18 @@
               <ng-container *ngIf="getPlacesForDestByCategory(dest, 'activity').length > 0">
                 <div class="unscheduled-category-heading">Activities</div>
                 <div class="unscheduled-list">
-                  <div class="unscheduled-card" *ngFor="let place of getPlacesForDestByCategory(dest, 'activity')"
+                  <ng-container *ngFor="let place of getPlacesForDestByCategory(dest, 'activity')"><div class="unscheduled-card"
                        cdkDrag
+                       [cdkDragDisabled]="view === 'list'"
                        (cdkDragStarted)="onDragStarted()"
                        [cdkDragData]="place"
+                       [class.unscheduled-card--picked]="pickingPlace?.id === place.id"
+                       (click)="pickPlace(place)"
                        [style.border-left-color]="getCategoryColor(place.category)">
                     <strong>{{ place.placeName }}</strong>
+                    <span class="unscheduled-card-add" *ngIf="view === 'list'" aria-hidden="true">+</span>
                   </div>
+                  <ng-container *ngTemplateOutlet="slotPicker; context: { $implicit: place }"></ng-container></ng-container>
                 </div>
               </ng-container>
 
@@ -139,13 +210,18 @@
               <ng-container *ngIf="getPlacesForDestByCategory(dest, 'food').length > 0">
                 <div class="unscheduled-category-heading">Food</div>
                 <div class="unscheduled-list">
-                  <div class="unscheduled-card" *ngFor="let place of getPlacesForDestByCategory(dest, 'food')"
+                  <ng-container *ngFor="let place of getPlacesForDestByCategory(dest, 'food')"><div class="unscheduled-card"
                        cdkDrag
+                       [cdkDragDisabled]="view === 'list'"
                        (cdkDragStarted)="onDragStarted()"
                        [cdkDragData]="place"
+                       [class.unscheduled-card--picked]="pickingPlace?.id === place.id"
+                       (click)="pickPlace(place)"
                        [style.border-left-color]="getCategoryColor(place.category)">
                     <strong>{{ place.placeName }}</strong>
+                    <span class="unscheduled-card-add" *ngIf="view === 'list'" aria-hidden="true">+</span>
                   </div>
+                  <ng-container *ngTemplateOutlet="slotPicker; context: { $implicit: place }"></ng-container></ng-container>
                 </div>
               </ng-container>
 
@@ -153,13 +229,18 @@
               <ng-container *ngIf="getPlacesForDestByCategory(dest, 'stay').length > 0">
                 <div class="unscheduled-category-heading">Stays</div>
                 <div class="unscheduled-list">
-                  <div class="unscheduled-card" *ngFor="let place of getPlacesForDestByCategory(dest, 'stay')"
+                  <ng-container *ngFor="let place of getPlacesForDestByCategory(dest, 'stay')"><div class="unscheduled-card"
                        cdkDrag
+                       [cdkDragDisabled]="view === 'list'"
                        (cdkDragStarted)="onDragStarted()"
                        [cdkDragData]="place"
+                       [class.unscheduled-card--picked]="pickingPlace?.id === place.id"
+                       (click)="pickPlace(place)"
                        [style.border-left-color]="getCategoryColor(place.category)">
                     <strong>{{ place.placeName }}</strong>
+                    <span class="unscheduled-card-add" *ngIf="view === 'list'" aria-hidden="true">+</span>
                   </div>
+                  <ng-container *ngTemplateOutlet="slotPicker; context: { $implicit: place }"></ng-container></ng-container>
                 </div>
               </ng-container>
 
@@ -167,13 +248,18 @@
               <ng-container *ngIf="getPlacesForDestByCategory(dest, 'transport').length > 0">
                 <div class="unscheduled-category-heading">Transport</div>
                 <div class="unscheduled-list">
-                  <div class="unscheduled-card" *ngFor="let place of getPlacesForDestByCategory(dest, 'transport')"
+                  <ng-container *ngFor="let place of getPlacesForDestByCategory(dest, 'transport')"><div class="unscheduled-card"
                        cdkDrag
+                       [cdkDragDisabled]="view === 'list'"
                        (cdkDragStarted)="onDragStarted()"
                        [cdkDragData]="place"
+                       [class.unscheduled-card--picked]="pickingPlace?.id === place.id"
+                       (click)="pickPlace(place)"
                        [style.border-left-color]="getCategoryColor(place.category)">
                     <strong>{{ place.placeName }}</strong>
+                    <span class="unscheduled-card-add" *ngIf="view === 'list'" aria-hidden="true">+</span>
                   </div>
+                  <ng-container *ngTemplateOutlet="slotPicker; context: { $implicit: place }"></ng-container></ng-container>
                 </div>
               </ng-container>
 
@@ -181,13 +267,18 @@
               <ng-container *ngIf="getPlacesForDestByCategory(dest, 'other').length > 0">
                 <div class="unscheduled-category-heading">Other</div>
                 <div class="unscheduled-list">
-                  <div class="unscheduled-card" *ngFor="let place of getPlacesForDestByCategory(dest, 'other')"
+                  <ng-container *ngFor="let place of getPlacesForDestByCategory(dest, 'other')"><div class="unscheduled-card"
                        cdkDrag
+                       [cdkDragDisabled]="view === 'list'"
                        (cdkDragStarted)="onDragStarted()"
                        [cdkDragData]="place"
+                       [class.unscheduled-card--picked]="pickingPlace?.id === place.id"
+                       (click)="pickPlace(place)"
                        [style.border-left-color]="getCategoryColor(place.category)">
                     <strong>{{ place.placeName }}</strong>
+                    <span class="unscheduled-card-add" *ngIf="view === 'list'" aria-hidden="true">+</span>
                   </div>
+                  <ng-container *ngTemplateOutlet="slotPicker; context: { $implicit: place }"></ng-container></ng-container>
                 </div>
               </ng-container>
             </ng-container>
@@ -207,3 +298,13 @@
 
   </ng-container>
 </div>
+
+<!-- List view: after tapping a saved place, which part of the day -->
+<ng-template #slotPicker let-place>
+  <div class="slot-picker" *ngIf="view === 'list' && pickingPlace?.id === place.id">
+    <span>Add to {{ activeDayLabel }}:</span>
+    <div>
+      <button type="button" *ngFor="let slot of slots" (click)="addPickedPlace(slot.key)">{{ slot.label }}</button>
+    </div>
+  </div>
+</ng-template>

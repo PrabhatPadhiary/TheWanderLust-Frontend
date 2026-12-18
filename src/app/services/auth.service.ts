@@ -3,7 +3,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { initializeApp, FirebaseApp } from 'firebase/app';
 import {
-  getAuth, signInWithPopup, signOut, GoogleAuthProvider, Auth, onAuthStateChanged,
+  getAuth, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, GoogleAuthProvider, Auth, onAuthStateChanged,
   signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, sendPasswordResetEmail,
 } from 'firebase/auth';
 import { Observable, BehaviorSubject } from 'rxjs';
@@ -56,6 +56,9 @@ export class AuthService {
 
   // Injected lazily to avoid circular dependency
   private onLogoutCallback: (() => void) | null = null;
+  private onLoginCallback: (() => void) | null = null;
+  /** A redirect sign-in finished before anyone registered for it. */
+  private loginPending = false;
 
   constructor() {
     this.authReady = new Promise(resolve => { this.resolveAuthReady = resolve; });
@@ -80,17 +83,70 @@ export class AuthService {
       }
     }
 
-    onAuthStateChanged(this.firebaseAuth, (firebaseUser) => {
-      if (!firebaseUser) {
-        this.clearSession();
-      }
-      // Resolve once — Firebase calls this immediately on init with the restored user (or null)
-      this.resolveAuthReady();
+    // Ready once Firebase has restored the session AND any Google sign-in that
+    // came back from a full-page redirect has been finished with our backend,
+    // so pages that check "signed in?" on load (the join page) see the result.
+    const restored = new Promise<void>(resolve => {
+      onAuthStateChanged(this.firebaseAuth, (firebaseUser) => {
+        if (!firebaseUser) {
+          this.clearSession();
+        }
+        // Firebase calls this immediately on init with the restored user (or null)
+        resolve();
+      });
     });
+    Promise.all([restored, this.finishRedirectSignIn()]).then(() => this.resolveAuthReady());
+  }
+
+  /**
+   * Google sign-in in a pop-up fails on iPhones: Safari blocks pop-ups that
+   * don't open straight from a tap, and a site saved to the home screen can't
+   * open them at all. There we go to Google's page and come back instead.
+   *
+   * That only works when Firebase's sign-in pages are served from this site's
+   * own address (authDomain = wayraa.com, proxied to Firebase): otherwise
+   * Safari's cross-site storage rules lose the result and sign-in silently
+   * fails. So it switches itself on only once authDomain matches this site.
+   */
+  private get canRedirect(): boolean {
+    if (environment.firebase.authDomain !== window.location.host) return false;
+    const touch = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
+      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const standalone = window.matchMedia?.('(display-mode: standalone)').matches
+      || (navigator as any).standalone === true;
+    return touch || standalone;
+  }
+
+  /** A blocked pop-up can fall back to the redirect on any device. */
+  private get canRedirectAnywhere(): boolean {
+    return environment.firebase.authDomain === window.location.host;
+  }
+
+  /** Coming back from Google's page: sign in to our backend too. */
+  private async finishRedirectSignIn(): Promise<void> {
+    try {
+      const result = await getRedirectResult(this.firebaseAuth);
+      if (!result) return;
+      const token = await result.user.getIdToken();
+      const user = await new Promise<UserResponse>((resolve, reject) =>
+        this.http.post<UserResponse>(`${environment.apiUrl}/Auth/login`, { token })
+          .subscribe({ next: resolve, error: reject }));
+      this.setSession(user);
+      if (this.onLoginCallback) this.onLoginCallback();
+      else this.loginPending = true;
+    } catch {
+      // Cancelled or failed: stay signed out; they can try again.
+    }
   }
 
   registerLogoutCallback(cb: () => void): void {
     this.onLogoutCallback = cb;
+  }
+
+  /** Runs after a sign-in that came back from a full-page Google redirect. */
+  registerLoginCallback(cb: () => void): void {
+    this.onLoginCallback = cb;
+    if (this.loginPending) { this.loginPending = false; cb(); }
   }
 
   get currentUser(): UserResponse | null {
@@ -109,6 +165,14 @@ export class AuthService {
 
   loginWithGoogle(): Observable<LoginResult> {
     return new Observable(observer => {
+      // Phones: leave for Google's page; the result is picked up on return.
+      if (this.canRedirect) {
+        signInWithRedirect(this.firebaseAuth, this.provider).catch(() => {
+          observer.next({ success: false, error: 'Google login failed' });
+          observer.complete();
+        });
+        return;
+      }
       signInWithPopup(this.firebaseAuth, this.provider)
         .then(result => result.user.getIdToken())
         .then(token => {
@@ -133,6 +197,10 @@ export class AuthService {
           if (error.code === 'auth/popup-closed-by-user') {
             errorMessage = 'Login cancelled';
           } else if (error.code === 'auth/popup-blocked') {
+            if (this.canRedirectAnywhere) {
+              signInWithRedirect(this.firebaseAuth, this.provider);
+              return;
+            }
             errorMessage = 'Popup was blocked. Please allow popups and try again.';
           }
           observer.next({ success: false, error: errorMessage });

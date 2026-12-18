@@ -273,6 +273,11 @@
                 <p class="section-desc">Top attractions, landmarks, and experiences waiting for you in {{ destination.name }}.</p>
               </div>
 
+              <!-- Tours (Viator), as in the app's destination page -->
+              <app-tours-row class="dest-tours" *ngIf="destination.geometry.latitude"
+                [name]="destination.name" [lat]="destination.geometry.latitude" [lng]="destination.geometry.longitude">
+              </app-tours-row>
+
               <div class="chip-row">
                 <button class="chip" *ngFor="let chip of tourismChips"
                   [class.active]="activeTourismChip === chip"

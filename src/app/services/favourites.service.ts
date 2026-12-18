@@ -34,6 +34,7 @@ export class FavouritesService {
     if (typeof localStorage === 'undefined') return;
     this.loadFromStorage();
     this.authService.registerLogoutCallback(() => this.clearAll());
+    this.authService.registerLoginCallback(() => this.mergeOnLogin());
   }
 
   get favourites(): FavouriteItem[] {

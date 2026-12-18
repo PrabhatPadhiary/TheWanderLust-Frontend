@@ -1,0 +1,64 @@
+<form class="pc" (ngSubmit)="save()">
+  <header class="pc-head">
+    <h2>New poll</h2>
+    <button type="button" class="pc-close" (click)="cancel()" aria-label="Close">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </header>
+
+  <div class="pc-body">
+    <div class="pc-ideas" *ngIf="!question.trim()">
+      <button type="button" *ngFor="let idea of ideas" (click)="useIdea(idea)">{{ idea.question }}</button>
+    </div>
+
+    <label class="pc-label" for="pc-question">Question</label>
+    <input id="pc-question" name="question" class="pc-input" [(ngModel)]="question" [maxlength]="questionMax"
+           placeholder="e.g. Dinner on day 2: where?" autocomplete="off">
+
+    <span class="pc-label">Options</span>
+    <div class="pc-option" *ngFor="let o of options; let i = index; trackBy: trackByIndex">
+      <input class="pc-input" [name]="'option' + i" [(ngModel)]="o.text" (ngModelChange)="edited(i)" [maxlength]="optionMax"
+             [placeholder]="'Option ' + (i + 1)" autocomplete="off" [attr.aria-label]="'Option ' + (i + 1)">
+      <span class="pc-place-tag" *ngIf="o.tripPlaceId">Saved place</span>
+      <button type="button" class="pc-remove" (click)="removeOption(i)" [attr.aria-label]="'Remove option ' + (i + 1)">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <button type="button" class="pc-add" *ngIf="canAddOption" (click)="addOption()">+ Add option</button>
+
+    <ng-container *ngIf="placeChoices.length && canAddOption">
+      <span class="pc-sub">From your saved places</span>
+      <div class="pc-chips">
+        <button type="button" *ngFor="let p of placeChoices" (click)="addPlace(p)">+ {{ p.placeName }}</button>
+      </div>
+    </ng-container>
+
+    <ng-container *ngIf="days.length">
+      <label class="pc-label" for="pc-day">Day <span class="pc-optional">(optional, so the winner can go on the plan)</span></label>
+      <select id="pc-day" name="day" class="pc-input" [(ngModel)]="day">
+        <option value="">Any day</option>
+        <option *ngFor="let d of days" [value]="d.key">{{ d.label }}</option>
+      </select>
+    </ng-container>
+
+    <span class="pc-label">Part of the day <span class="pc-optional">(optional)</span></span>
+    <div class="pc-chips pc-chips--choice">
+      <button type="button" *ngFor="let s of slots" [class.pc-on]="slot === s.key" [attr.aria-pressed]="slot === s.key"
+              (click)="slot = slot === s.key ? '' : s.key">{{ s.label }}</button>
+    </div>
+
+    <span class="pc-label">Voting closes</span>
+    <div class="pc-chips pc-chips--choice">
+      <button type="button" *ngFor="let c of closeChoices" [class.pc-on]="closeKey === c.key" [attr.aria-pressed]="closeKey === c.key"
+              (click)="closeKey = c.key">{{ c.label }}</button>
+    </div>
+
+    <p class="pc-error" *ngIf="error" role="alert">{{ error }}</p>
+  </div>
+
+  <footer class="pc-foot">
+    <span class="pc-why" *ngIf="problem">{{ problem }}</span>
+    <button type="button" class="pc-btn pc-btn--ghost" (click)="cancel()">Cancel</button>
+    <button type="submit" class="pc-btn pc-btn--primary" [disabled]="!!problem || saving">{{ saving ? 'Starting…' : 'Start poll' }}</button>
+  </footer>
+</form>

@@ -10,6 +10,7 @@ import { debounceTime, distinctUntilChanged, filter, switchMap } from 'rxjs/oper
 import { ToastrService } from 'ngx-toastr';
 import { suggestionKeys } from '../../utils/suggestion-keys';
 import { PlaceLookupService } from '../../services/place-lookup.service';
+import { InboxService } from '../../services/inbox.service';
 
 @Component({
   selector: 'app-navbar',
@@ -61,6 +62,9 @@ export class NavbarComponent implements OnInit, OnDestroy, AfterViewInit {
   @Input() tripOwner = false;
   @Output() editTrip = new EventEmitter<void>();
   @Output() deleteTrip = new EventEmitter<void>();
+  /** Show the trip's ⋯ menu (anyone on the trip); it opens beside this button. */
+  @Input() tripMenuEnabled = false;
+  @Output() tripMenu = new EventEmitter<HTMLElement>();
   /** Phones: the destination search opens over the bar from a search button. */
   mobileSearchOpen = false;
   /** Width of each section tab in the bar (must match the SCSS). */
@@ -118,13 +122,40 @@ export class NavbarComponent implements OnInit, OnDestroy, AfterViewInit {
     private toastr: ToastrService
   ) {}
 
+  // ── The bell: unread notifications ──
+  private inbox = inject(InboxService);
+  unread = 0;
+  private unreadSub?: Subscription;
+  private authWatch?: Subscription;
+  private unreadTimer: ReturnType<typeof setInterval> | null = null;
+  isNotificationsPage = false;
+  get unreadLabel(): string { return this.unread > 9 ? '9+' : String(this.unread); }
+
+  /** Back to this tab: ask again (someone may have changed the plan meanwhile). */
+  @HostListener('document:visibilitychange')
+  onVisibility(): void {
+    if (this.isBrowser && document.visibilityState === 'visible') this.inbox.refreshUnread(true);
+  }
+
+  private startBell(): void {
+    if (!this.isBrowser) return;
+    this.unreadSub = this.inbox.unread$.subscribe(n => this.unread = n);
+    this.authWatch = this.authService.currentUser$.subscribe(() => this.inbox.refreshUnread());
+    // Every 2 minutes while the tab is on screen.
+    this.unreadTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') this.inbox.refreshUnread(true);
+    }, 120_000);
+  }
+
   ngOnInit(): void {
     this.routerSub = this.router.events.pipe(
       filter(e => e instanceof NavigationEnd)
     ).subscribe((e: any) => {
       this.updateIndex(e.urlAfterRedirects || e.url);
       if (this.pillReady) this.syncPills();
+      if (this.isBrowser) this.inbox.refreshUnread(true);
     });
+    this.startBell();
     this.updateIndex(this.router.url);
     // Start each pill where it was on the last page (or right on this page's tab if it wasn't shown).
     const last = NavbarComponent.lastPill;
@@ -151,12 +182,12 @@ export class NavbarComponent implements OnInit, OnDestroy, AfterViewInit {
 
   /** Account pages (My Trips, Favourites, My Journals, Profile, Settings): the floating bar with their own switch. */
   get isAppPage(): boolean { return !this.isLanding && !this.isDestination && !this.isTripPlanner; }
-  /** Which of Favourites / My Trips / My Journals is open (-1: none, e.g. Profile). */
+  /** Which of Explore / Favourites / My Trips / My Journals is open (-1: none, e.g. Profile). */
   appIndex = -1;
   get appTabWidth(): number { return typeof window !== 'undefined' && window.innerWidth <= 760 ? 52 : 132; }
 
   private updateIndex(url: string): void {
-    this.appIndex = url.startsWith('/favourites') ? 0 : url.startsWith('/my-trips') ? 1 : url.startsWith('/my-stories') ? 2 : -1;
+    this.appIndex = url.startsWith('/explore') ? 0 : url.startsWith('/favourites') ? 1 : url.startsWith('/my-trips') ? 2 : url.startsWith('/my-stories') ? 3 : -1;
     if (url.startsWith('/features'))       this.navIndex = 1;
     else if (url.startsWith('/community')) this.navIndex = 2;
     else if (url.startsWith('/pricing'))   this.navIndex = 3;
@@ -165,6 +196,7 @@ export class NavbarComponent implements OnInit, OnDestroy, AfterViewInit {
 
     this.hideSearchBar = url.startsWith('/my-trips') || url.startsWith('/favourites') || url.startsWith('/my-stories');
     this.isCommunityPage = url.startsWith('/community');
+    this.isNotificationsPage = url.startsWith('/notifications');
     this.isStaticLandingPage = url.startsWith('/features') || url.startsWith('/pricing');
     this.isHomePage = this.navIndex === 0;
     this.showUserMenu = false;   // a new page closes the menu
@@ -173,6 +205,9 @@ export class NavbarComponent implements OnInit, OnDestroy, AfterViewInit {
 
   ngOnDestroy(): void {
     this.routerSub?.unsubscribe();
+    this.unreadSub?.unsubscribe();
+    this.authWatch?.unsubscribe();
+    if (this.unreadTimer) clearInterval(this.unreadTimer);
   }
 
   /** Scrolling down: the bar slides away (pages other than home, destination and trip planner). */

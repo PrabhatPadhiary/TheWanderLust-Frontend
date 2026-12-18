@@ -1,11 +1,25 @@
-import { Component, Input, OnInit, OnChanges, SimpleChanges, ViewChild, ElementRef, OnDestroy, AfterViewInit } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChanges, ViewChild, ElementRef, OnDestroy, AfterViewInit } from '@angular/core';
 import { CdkDragDrop } from '@angular/cdk/drag-drop';
 import { MatDialog } from '@angular/material/dialog';
 import { TripService, TripPlaceDetailResponse, ItineraryItemResponse, CreateItineraryItemDto } from '../../../services/trip.service';
 import { ToastrService } from 'ngx-toastr';
+import { StoryActionsService } from '../../../services/story-actions.service';
+import { StayEditorComponent, StayEditorData, StayEditorResult } from '../stay-editor/stay-editor.component';
+import { tripStays, stayForNight, nightsOf, stopForDay, StopLike } from '../stay-editor/stays';
+import { TripExtrasService, TripWeather } from '../../../services/trip-extras.service';
+import { skyForDay, DaySkyView } from '../day-sky/day-sky.component';
 import { ItineraryItemDetailComponent, ItineraryItemDetailData, ItineraryItemDetailResult } from '../modals/itinerary-item-detail/itinerary-item-detail.component';
 
 const HOUR_HEIGHT = 80; // pixels per hour
+
+/** Parts of the day, as the app plans them. */
+export type DaySlot = 'morning' | 'afternoon' | 'evening' | 'anytime';
+const SLOTS: { key: DaySlot; label: string }[] = [
+  { key: 'morning', label: 'Morning' },
+  { key: 'afternoon', label: 'Afternoon' },
+  { key: 'evening', label: 'Evening' },
+  { key: 'anytime', label: 'Anytime' },
+];
 
 @Component({
   selector: 'app-itinerary-tab',
@@ -21,10 +35,28 @@ export class ItineraryTabComponent implements OnInit, OnChanges, OnDestroy, Afte
   @Input() destinations: { id?: string; name: string; startDate: string | null; endDate: string | null; places?: TripPlaceDetailResponse[] }[] = [];
   /** Open on this day (YYYY-MM-DD), e.g. a day picked in the Overview's "Trip at a glance". */
   @Input() initialDate: string | null = null;
+  @Input() canEdit = false;
+  /** A stay saved or removed from here ("Tonight"): the trip page updates its lists. */
+  @Output() stayChanged = new EventEmitter<StayEditorResult>();
   @ViewChild('scheduleCol') scheduleColRef!: ElementRef<HTMLElement>;
 
   activeDayIndex = 0;
+  private initialDateApplied = false;
   expandedDestIndex = 0;
+
+  /**
+   * List: the day by Morning / Afternoon / Evening / Anytime, like the app,
+   * and the only view that shows stops planned without a clock time (the
+   * app's usual way). Calendar: the hour grid. Phones start on the list.
+   */
+  view: 'list' | 'calendar' = typeof window !== 'undefined' && window.innerWidth < 760 ? 'list' : 'calendar';
+  readonly slots = SLOTS;
+  /** List view: the part of the day whose add form is open. */
+  addingSlot: DaySlot | null = null;
+  addTitle = '';
+  addCategory = 'activity';
+  /** List view: a saved place picked to add, waiting for its part of the day. */
+  pickingPlace: TripPlaceDetailResponse | null = null;
   itineraryItems: ItineraryItemResponse[] = [];
   loading = false;
 
@@ -68,8 +100,131 @@ export class ItineraryTabComponent implements OnInit, OnChanges, OnDestroy, Afte
   constructor(
     private tripService: TripService,
     private toastr: ToastrService,
-    private dialog: MatDialog
+    private dialog: MatDialog,
+    private actions: StoryActionsService,
+    private extras: TripExtrasService,
   ) {}
+
+  // ── Weather: the day's sky (stops visited now or in the next ~10 days) ──
+
+  weather: TripWeather | null = null;
+  private weatherFor = '';
+  private skyClock: any;
+  /** Bumped every few minutes while today has a live sky, so dusk turns to night. */
+  skyTick = 0;
+
+  private loadWeather(): void {
+    if (!this.tripId || this.weatherFor === this.tripId) return;
+    this.weatherFor = this.tripId;
+    this.extras.getTripWeather(this.tripId).then(w => {
+      this.weather = w.destinations.length ? w : null;
+      this.skyMemo = null;
+      clearInterval(this.skyClock);
+      if (this.weather?.destinations.some(d => d.now)) {
+        this.skyClock = setInterval(() => this.skyTick++, 5 * 60 * 1000);
+      }
+    });
+  }
+
+  private skyMemo: { key: string; value: DaySkyView | null } | null = null;
+
+  /** The active day's weather, or null (no banner). */
+  get daySky(): DaySkyView | null {
+    const day = this.activeDayKey;
+    if (!day || !this.weather) return null;
+    const key = `${day}|${this.skyTick}|${this.destinations.length}`;
+    if (this.skyMemo?.key === key) return this.skyMemo.value;
+    const stop = stopForDay(day, this.destinations as StopLike[]);
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const value = stop?.id ? skyForDay(this.weather, stop.id, day, day === today) : null;
+    this.skyMemo = { key, value };
+    return value;
+  }
+
+  get daySkyPlace(): string {
+    const day = this.activeDayKey;
+    return (day && stopForDay(day, this.destinations as StopLike[])?.name) || '';
+  }
+
+  // ── Tonight: where you sleep after the active day ──
+
+  private get activeDayKey(): string | null {
+    const d = this.days[this.activeDayIndex]?.date;
+    return d ? this.formatDate(d) : null;
+  }
+
+  private get isLastDay(): boolean { return this.activeDayIndex >= this.days.length - 1; }
+
+  /** Tonight's stay, and which of its nights this is. */
+  get tonight(): { name: string; night: number; of: number; stay: TripPlaceDetailResponse } | null {
+    const day = this.activeDayKey;
+    if (!day) return null;
+    const stay = stayForNight(tripStays(this.destinations as StopLike[]), day);
+    const n = stay ? nightsOf(stay) : null;
+    if (!stay || !n) return null;
+    const dayMs = (k: string) => Date.parse(`${k}T00:00:00Z`);
+    return {
+      name: stay.placeName,
+      night: Math.round((dayMs(day) - dayMs(n.from)) / 86400000) + 1,
+      of: Math.round((dayMs(n.to) - dayMs(n.from)) / 86400000),
+      stay,
+    };
+  }
+
+  /** Editors, a night with no stay yet (the last day has no night left). */
+  get askTonight(): boolean {
+    return this.canEdit && !!this.activeDayKey && !this.isLastDay && !this.tonight;
+  }
+
+  openTonight(): void {
+    const t = this.tonight;
+    if (t) this.openStayEditor(t.stay, null);
+  }
+
+  /** "Where are you staying tonight?": a saved stay without nights, or a new one. */
+  async chooseTonight(): Promise<void> {
+    const day = this.activeDayKey;
+    if (!day) return;
+    const unbooked = tripStays(this.destinations as StopLike[]).filter(s => !nightsOf(s));
+    if (!unbooked.length) { this.openStayEditor(null, day); return; }
+    const key = await this.actions.choose({
+      title: 'Where are you staying tonight?',
+      message: 'Pick a saved stay, or add one.',
+      options: [
+        ...unbooked.map(s => ({ key: s.id, label: s.placeName })),
+        { key: '__new', label: 'Add a stay' },
+      ],
+    });
+    if (!key) return;
+    this.openStayEditor(key === '__new' ? null : unbooked.find(s => s.id === key) || null, day);
+  }
+
+  private openStayEditor(stay: TripPlaceDetailResponse | null, night: string | null): void {
+    const day = this.activeDayKey;
+    const stop = stay
+      ? this.destinations.find(d => (d.places || []).some(p => p.id === stay.id))
+      : this.destinations.find(d => d.id && d.startDate && day && d.startDate.slice(0, 10) <= day && (!d.endDate || day < d.endDate.slice(0, 10)))
+        || this.destinations.find(d => d.id);
+    const data: StayEditorData = {
+      tripId: this.tripId,
+      stay,
+      destinationId: stop?.id || null,
+      destinations: this.destinations as StopLike[],
+      fromDate: this.fromDate,
+      toDate: this.toDate,
+      canEdit: this.canEdit,
+      night,
+    };
+    this.dialog.open<StayEditorComponent, StayEditorData, StayEditorResult>(StayEditorComponent,
+      { data, panelClass: 'custom-dialog-container', maxWidth: '520px', width: '100%' })
+      .afterClosed().subscribe(result => {
+        if (!result) return;
+        this.stayChanged.emit(result);
+        // The server moved the check-in / check-out entries.
+        this.loadItinerary();
+      });
+  }
 
   ngOnInit(): void {}
 
@@ -78,6 +233,7 @@ export class ItineraryTabComponent implements OnInit, OnChanges, OnDestroy, Afte
   }
 
   ngOnDestroy(): void {
+    clearInterval(this.skyClock);
     document.removeEventListener('mousemove', this.boundDragMove);
     document.removeEventListener('mousemove', this.dragBound);
     document.removeEventListener('mouseup', this.dragUpBound);
@@ -132,10 +288,18 @@ export class ItineraryTabComponent implements OnInit, OnChanges, OnDestroy, Afte
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['tripId'] && this.tripId) {
       this.loadItinerary();
+      this.loadWeather();
     }
-    if (changes['initialDate'] && this.initialDate) {
+    // The day to open on (from Trip at a glance or a notification). The trip's
+    // dates can arrive after it, so try again when they do.
+    if (changes['initialDate']) this.initialDateApplied = false;
+    if (this.initialDate && !this.initialDateApplied && (changes['initialDate'] || changes['fromDate'] || changes['toDate'])) {
       const idx = this.days.findIndex(d => d.date && this.formatDate(d.date) === this.initialDate);
-      if (idx >= 0) this.activeDayIndex = idx;
+      if (idx >= 0) {
+        this.activeDayIndex = idx;
+        this.initialDateApplied = true;
+        setTimeout(() => document.querySelector('.day-tab--active')?.scrollIntoView({ block: 'nearest', inline: 'center' }), 50);
+      }
     }
   }
 
@@ -144,7 +308,7 @@ export class ItineraryTabComponent implements OnInit, OnChanges, OnDestroy, Afte
     this.tripService.getItinerary(this.tripId).subscribe({
       next: (items) => {
         this.itineraryItems = items;
-        this.scrollToEarliestItem(items);
+        this.scrollToEarliestItem(this.activeDayItems);
         this.loading = false;
       },
       error: () => {
@@ -545,6 +709,134 @@ export class ItineraryTabComponent implements OnInit, OnChanges, OnDestroy, Afte
     });
   }
 
+  // ===== List view (by part of the day) =====
+  setView(view: 'list' | 'calendar'): void {
+    this.view = view;
+    this.addingSlot = null;
+    this.pickingPlace = null;
+    if (view === 'calendar') this.scrollToEarliestItem(this.activeDayItems);
+  }
+
+  /** Every stop on the active day, with or without a time. */
+  get activeDayAllItems(): ItineraryItemResponse[] {
+    const activeDay = this.days[this.activeDayIndex];
+    if (!activeDay?.date) return [];
+    const activeDateStr = this.formatDate(activeDay.date);
+    return this.itineraryItems.filter(item => item.scheduledDate.split('T')[0] === activeDateStr);
+  }
+
+  /** Stops on the active day with no clock time: not on the calendar grid. */
+  get activeDayUntimedCount(): number {
+    return this.activeDayAllItems.filter(i => !i.startTime).length;
+  }
+
+  /** The part of the day a stop belongs to: its slot, else from its time. */
+  slotOf(item: ItineraryItemResponse): DaySlot {
+    const s = (item.slot || '').toLowerCase();
+    if (s === 'morning' || s === 'afternoon' || s === 'evening' || s === 'anytime') return s;
+    if (item.startTime) {
+      const h = Number(item.startTime.split(':')[0]);
+      if (h < 12) return 'morning';
+      if (h < 17) return 'afternoon';
+      return 'evening';
+    }
+    return 'anytime';
+  }
+
+  itemsInSlot(slot: DaySlot): ItineraryItemResponse[] {
+    return this.activeDayAllItems
+      .filter(i => this.slotOf(i) === slot)
+      .sort((a, b) =>
+        (a.startTime || '99').localeCompare(b.startTime || '99')
+        || (a.sortOrder ?? 0) - (b.sortOrder ?? 0)
+        || a.createdAt.localeCompare(b.createdAt));
+  }
+
+  /** "9:00 AM" or "9:00 – 10:30 AM"; empty with no time. */
+  timeLabel(item: ItineraryItemResponse): string {
+    if (!item.startTime) return '';
+    const start = this.formatTimeDisplay(item.startTime);
+    return item.endTime ? `${start} – ${this.formatTimeDisplay(item.endTime)}` : start;
+  }
+
+  openAdd(slot: DaySlot): void {
+    this.pickingPlace = null;
+    this.addingSlot = this.addingSlot === slot ? null : slot;
+    this.addTitle = '';
+    this.addCategory = 'activity';
+  }
+
+  /** List view: add a stop by name to a part of the day. */
+  submitSlotAdd(): void {
+    const title = this.addTitle.trim();
+    const slot = this.addingSlot;
+    if (!title || !slot) return;
+    this.createInSlot({ title, category: this.addCategory, tripPlaceId: null, destinationId: this.destinationForDay() }, slot);
+    this.addingSlot = null;
+    this.addTitle = '';
+  }
+
+  /** List view: tap a saved place, then pick its part of the day. */
+  pickPlace(place: TripPlaceDetailResponse): void {
+    if (this.view !== 'list') return;
+    this.addingSlot = null;
+    this.pickingPlace = this.pickingPlace?.id === place.id ? null : place;
+  }
+
+  addPickedPlace(slot: DaySlot): void {
+    const place = this.pickingPlace;
+    if (!place) return;
+    this.pickingPlace = null;
+    let destinationId = '';
+    for (const dest of this.destinations) {
+      if (dest.places?.some(p => p.id === place.id)) { destinationId = dest.id || ''; break; }
+    }
+    this.createInSlot({ title: place.placeName, category: place.category, tripPlaceId: place.id, destinationId: destinationId || this.destinationForDay() }, slot);
+  }
+
+  get activeDayLabel(): string {
+    const d = this.days[this.activeDayIndex]?.date;
+    return d ? d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : 'this day';
+  }
+
+  /** The stop (destination) whose dates cover the active day, else the first. */
+  private destinationForDay(): string {
+    const d = this.days[this.activeDayIndex]?.date;
+    if (d) {
+      const key = this.formatDate(d);
+      const hit = this.destinations.find(x => x.startDate && x.endDate
+        && x.startDate.slice(0, 10) <= key && key <= x.endDate.slice(0, 10));
+      if (hit?.id) return hit.id;
+    }
+    return this.destinations[0]?.id || '';
+  }
+
+  private createInSlot(
+    base: { title: string; category: string; tripPlaceId: string | null; destinationId: string },
+    slot: DaySlot,
+  ): void {
+    const activeDay = this.days[this.activeDayIndex];
+    if (!activeDay?.date) return;
+    const scheduledDate = this.formatDate(activeDay.date);
+    const sortOrder = this.itemsInSlot(slot).reduce((m, i) => Math.max(m, (i.sortOrder ?? 0) + 1), 0);
+    const tempItem: ItineraryItemResponse = {
+      id: 'temp-' + Date.now(), tripId: this.tripId, ...base, scheduledDate,
+      startTime: null, endTime: null, notes: null, createdAt: new Date().toISOString(), slot, sortOrder,
+    };
+    this.itineraryItems.push(tempItem);
+    this.tripService.createItineraryItem(this.tripId, { ...base, scheduledDate, slot, sortOrder }).subscribe({
+      next: (item) => {
+        const idx = this.itineraryItems.findIndex(i => i.id === tempItem.id);
+        if (idx >= 0) this.itineraryItems[idx] = { ...item, slot: item.slot ?? slot };
+        this.toastr.success(`"${base.title}" added`);
+      },
+      error: () => {
+        this.itineraryItems = this.itineraryItems.filter(i => i.id !== tempItem.id);
+        this.toastr.error('Failed to add item');
+      },
+    });
+  }
+
   // ===== Remove / Unschedule =====
   removeItem(item: ItineraryItemResponse): void {
     this.unscheduleItem(item);
@@ -704,6 +996,9 @@ export class ItineraryTabComponent implements OnInit, OnChanges, OnDestroy, Afte
   selectDay(index: number): void {
     if (this.activeDayIndex === index) return;
     this.activeDayIndex = index;
+    this.addingSlot = null;
+    this.pickingPlace = null;
+    if (this.view === 'calendar') this.scrollToEarliestItem(this.activeDayItems);
   }
 
   toggleDest(index: number): void {
@@ -761,7 +1056,8 @@ export class ItineraryTabComponent implements OnInit, OnChanges, OnDestroy, Afte
     return 'Activity';
   }
 
-  formatTimeDisplay(time: string): string {
+  formatTimeDisplay(time: string | null): string {
+    if (!time) return '';
     const [h, m] = time.split(':').map(Number);
     const ampm = h >= 12 ? 'PM' : 'AM';
     const hour12 = h === 0 ? 12 : h > 12 ? h - 12 : h;

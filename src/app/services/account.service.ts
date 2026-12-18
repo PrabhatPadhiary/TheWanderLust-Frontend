@@ -10,7 +10,11 @@ export interface MyProfile {
   name: string;
   email: string;
   photoUrl?: string | null;
+  coverPhotoUrl?: string | null;
+  bio?: string | null;
   createdAt: string;
+  /** Traveller rank: see utils/ranks.ts (rankFromProfile). */
+  rank?: ServerRank | null;
   stats: {
     trips: number;
     upcomingTrips: number;
@@ -21,6 +25,20 @@ export interface MyProfile {
     journals: number;
   };
 }
+
+export interface RankStep { name: string; points: number; stories: number; cities: number; tripsTaken: number; }
+
+export interface ServerRank {
+  level: number;
+  name: string;
+  points?: number;
+  counts?: { tripsPlanned?: number; tripsTaken?: number; cities?: number; stories?: number; likes?: number; places?: number };
+  ladder?: RankStep[];
+  earn?: Partial<Record<'story' | 'tripTaken' | 'tripPlanned' | 'city' | 'like' | 'likeCap' | 'place' | 'placeCap', number>>;
+}
+
+/** Most characters a bio can have (the server's limit too). */
+export const BIO_MAX = 160;
 
 export interface BlockedPerson {
   id: string;
@@ -70,6 +88,22 @@ export class AccountService {
     return this.authed(headers => this.http.delete(`${this.base}/me/photo`, { headers })).pipe(
       tap(() => this.auth.updateStoredUser({ photoUrl: null })),
     );
+  }
+
+  /** The short line on your public profile ('' clears it). */
+  updateBio(bio: string): Observable<{ bio: string | null }> {
+    return this.authed(headers => this.http.put<{ bio: string | null }>(`${this.base}/me/bio`, { bio }, { headers }));
+  }
+
+  /** The wide photo across the top of your profile (10 MB max). */
+  uploadCover(file: File): Observable<{ coverPhotoUrl: string }> {
+    const form = new FormData();
+    form.append('file', file, file.name || 'cover.jpg');
+    return this.authed(headers => this.http.post<{ coverPhotoUrl: string }>(`${this.base}/me/cover`, form, { headers }));
+  }
+
+  removeCover(): Observable<unknown> {
+    return this.authed(headers => this.http.delete(`${this.base}/me/cover`, { headers }));
   }
 
   getBlocked(): Observable<BlockedPerson[]> {

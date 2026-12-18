@@ -2,7 +2,6 @@ import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { LandingPageV2Component } from './components/landing-page-v2/landing-page-v2.component';
 import { DestinationComponent } from './components/destination/destination.component';
-import { TripPlannerComponent } from './components/trip-planner/trip-planner.component';
 import { FavouritesComponent } from './components/favourites/favourites.component';
 import { JoinTripComponent } from './components/join-trip/join-trip.component';
 import { MyTripsComponent } from './components/my-trips/my-trips.component';
@@ -16,16 +15,16 @@ import { DeleteAccountComponent } from './components/delete-account/delete-accou
 import { MyJournalsComponent } from './components/my-journals/my-journals.component';
 import { LegalComponent } from './components/legal/legal.component';
 import { DownloadComponent } from './components/download/download.component';
-import { ProfileComponent } from './components/profile/profile.component';
 import { SettingsComponent } from './components/settings/settings.component';
+import { NotificationsComponent } from './components/notifications/notifications.component';
 
 const routes: Routes = [
   { path: '', component: LandingPageV2Component, data: { seo: { title: 'Wayraa · Plan trips together, all in one app', description: 'Plan trips together: find stays, food and things to do, plan every day on a map, share one plan with your friends, and keep the budget and checklist in one place. Free on the web and Android.' } } },
   { path: 'home', component: LandingPageV2Component, data: { seo: { title: 'Wayraa · Plan trips together, all in one app', path: '/' } } },
   { path: 'v2', component: LandingPageV2Component, data: { seo: { title: 'Wayraa · Plan trips together, all in one app', path: '/' } } },
   { path: 'destination/:placeId', component: DestinationComponent, data: { seo: { title: 'Explore destinations · Wayraa', description: 'Where to stay, where to eat and things to do, with real ratings and photos, all on one map.' } } },
-  { path: 'trip-planner', component: TripPlannerComponent, data: { seo: { title: 'Trip planner · Wayraa', noindex: true } } },
-  { path: 'trip-planner/:tripId', component: TripPlannerComponent, data: { seo: { title: 'Trip planner · Wayraa', noindex: true } } },
+  // Loaded on demand: the biggest part of the site, only needed on a trip.
+  { path: 'trip-planner', loadChildren: () => import('./components/trip-planner/trip-planner.module').then(m => m.TripPlannerModule) },
   { path: 'join/:tripId', component: JoinTripComponent, data: { seo: { title: 'Join a trip · Wayraa', noindex: true } } },
   { path: 'favourites', component: FavouritesComponent, data: { seo: { title: 'Favourites · Wayraa', noindex: true } } },
   { path: 'my-trips', component: MyTripsComponent, data: { seo: { title: 'My trips · Wayraa', noindex: true } } },
@@ -46,7 +45,12 @@ const routes: Routes = [
   { path: 'community-guidelines', component: LegalComponent, data: { doc: 'community-guidelines', seo: { title: 'Community Guidelines · Wayraa', description: 'How to share trip stories on Wayraa: what\'s welcome, what isn\'t, and how reporting and blocking work.' } } },
   { path: 'terms', component: LegalComponent, data: { doc: 'terms', seo: { title: 'Terms of Use · Wayraa', description: 'The terms for using Wayraa\'s app and website.' } } },
   { path: 'download', component: DownloadComponent, data: { seo: { title: 'Get Wayraa for Android (Beta)', description: 'Download the Wayraa Android app: plan trips together, find places and keep the whole trip in one place. Free beta.' } } },
-  { path: 'profile', component: ProfileComponent, data: { seo: { title: 'Your profile · Wayraa', noindex: true } } },
+  // Loaded on demand: profiles, liked stories.
+  { path: 'profile', loadChildren: () => import('./components/people/people.module').then(m => m.ProfilePageModule) },
+  { path: 'traveller', loadChildren: () => import('./components/people/people.module').then(m => m.TravellerPageModule) },
+  { path: 'liked-stories', loadChildren: () => import('./components/people/people.module').then(m => m.LikedPageModule) },
+  { path: 'explore', loadChildren: () => import('./components/explore/explore.module').then(m => m.ExploreModule) },
+  { path: 'notifications', component: NotificationsComponent, data: { seo: { title: 'Notifications · Wayraa', noindex: true } } },
   { path: 'settings', component: SettingsComponent, data: { seo: { title: 'Settings · Wayraa', noindex: true } } },
 ];
 

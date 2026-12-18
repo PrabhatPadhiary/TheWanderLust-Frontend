@@ -61,6 +61,14 @@ export interface TripPlaceDetailResponse {
   latitude?: number | null;
   longitude?: number | null;
   createdAt?: string;
+  // A stay (category "stay"): made by hand, and its nights / booking.
+  isCustom?: boolean;
+  checkIn?: string | null;
+  checkOut?: string | null;
+  checkInTime?: string | null;
+  checkOutTime?: string | null;
+  bookingUrl?: string | null;
+  confirmationCode?: string | null;
 }
 
 export interface CreateTripDto {
@@ -88,6 +96,7 @@ export interface TripMemberResponse {
   email: string;
   role: string;
   joinedAt: string;
+  photoUrl?: string | null;
 }
 
 export interface TripExpenseResponse {
@@ -99,9 +108,20 @@ export interface TripExpenseResponse {
   paidByMemberId: string;
   paidByName: string;
   notes?: string;
+  createdByUserId?: string | null;
+  /** Who shares it; everyone on the trip when it was never split. */
+  splitWith?: string[];
+  splitMode?: SplitMode;
+  /** As entered (amounts or percents); null when equal. */
+  splitValues?: SplitValue[] | null;
+  /** What each person's part comes to, in money. */
+  shares?: { userId: string; amount: number }[] | null;
   createdAt: string;
   updatedAt: string;
 }
+
+export type SplitMode = 'equal' | 'amount' | 'percent';
+export interface SplitValue { userId: string; value: number; }
 
 export interface CreateTripExpenseDto {
   title: string;
@@ -111,6 +131,10 @@ export interface CreateTripExpenseDto {
   paidByMemberId: string;
   paidByName: string;
   notes?: string;
+  /** Leave all three out to keep the split as it is. */
+  splitWith?: string[];
+  splitMode?: SplitMode;
+  splitValues?: SplitValue[];
 }
 
 export interface UpdateTripExpenseDto extends CreateTripExpenseDto {}
@@ -130,6 +154,7 @@ export interface InvitationResponse {
 export interface InvitationPreviewResponse {
   id: string;
   role: string;
+  alreadyMember?: boolean;
   expiresAt: string;
   trip: {
     id: string;
@@ -201,6 +226,8 @@ export interface TripResponse {
   endDate?: string | null;
   status: string;
   primaryDestination?: string;
+  /** The main stop (its name on cards, its photo): the chosen one, else the first. */
+  primaryDestinationId?: string | null;
   travelersCount?: number;
   description?: string;
   coverPhotoUrl?: string | null;
@@ -210,8 +237,12 @@ export interface TripResponse {
   destinations?: TripDestinationResponse[];
   members?: TripMemberResponse[];
   placeIds?: string[];
-  /** Coordinates of each stop (trip list only). */
-  stops?: { latitude?: number | null; longitude?: number | null }[];
+  /** Each stop in route order (trip list only). */
+  stops?: { latitude?: number | null; longitude?: number | null; name?: string | null; startDate?: string | null; endDate?: string | null }[];
+  /** Trip list only: everyone on it (members holds just the first few). */
+  memberCount?: number;
+  /** Trip list only: how far the plan got, and what was spent. */
+  summary?: { plannedDays?: number; itineraryItems?: number; spent?: number } | null;
 }
 
 export interface ItineraryItemResponse {
@@ -239,6 +270,9 @@ export interface CreateItineraryItemDto {
   startTime?: string | null;
   endTime?: string | null;
   notes?: string | null;
+  /** Part of the day, as the app plans it: morning | afternoon | evening | anytime. */
+  slot?: string | null;
+  sortOrder?: number | null;
 }
 
 export interface UpdateItineraryItemDto {

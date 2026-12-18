@@ -1,101 +1,147 @@
 <app-navbar></app-navbar>
 
-<div class="profile-page">
-  <button class="back-btn" (click)="back()">
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
-    Back
-  </button>
-
-  <div class="loading-state" *ngIf="loading && !me">
-    <div class="spinner"></div>
+<div class="pp">
+  <div class="pp-top">
+    <button class="pp-back" type="button" (click)="back()">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+      Back
+    </button>
+    <button class="pp-round" type="button" (click)="go('/settings')" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
   </div>
 
-  <p class="error" *ngIf="error">{{ error }} <button class="link" (click)="load()">Retry</button></p>
+  <div class="pp-state" *ngIf="error && !me">
+    <span class="pp-state-icon" aria-hidden="true">☁️</span>
+    <strong>{{ error }}</strong>
+    <button class="pp-btn" type="button" (click)="load()">Try again</button>
+  </div>
 
-  <div class="profile-grid" *ngIf="me">
-    <!-- Travel passport: the scene with your title between its layers -->
-    <aside class="passport">
-      <div class="scene" (click)="showLevels = !showLevels" title="What's my title?">
+  <ng-container *ngIf="me || loading">
+    <!-- Banner: your cover photo, else the drawn countryside -->
+    <div class="pp-banner">
+      <img class="cover" *ngIf="me?.coverPhotoUrl && !coverFailed" [src]="me!.coverPhotoUrl | sized:'full'" alt="" (error)="coverFailed = true">
+      <div class="pp-scene" *ngIf="!me?.coverPhotoUrl || coverFailed" aria-hidden="true">
         <img class="layer" src="assets/images/profile/scene-back.svg" alt="">
-        <span class="title">{{ level.title }}</span>
         <img class="layer" src="assets/images/profile/scene-front.svg" alt="">
         <img class="blades" src="assets/images/profile/scene-blades.svg" alt="">
       </div>
+      <button type="button" class="cover-btn" #coverBtn *ngIf="me" (click)="coverMenu(coverBtn)" [disabled]="coverBusy"
+              [attr.aria-label]="me.coverPhotoUrl ? 'Change or remove your cover photo' : 'Add a cover photo'">
+        <span class="spin" *ngIf="coverBusy" aria-hidden="true"></span>
+        <svg *ngIf="!coverBusy" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+        <span>{{ me.coverPhotoUrl ? 'Cover' : 'Add cover' }}</span>
+      </button>
+      <input type="file" accept="image/*" #coverInput (change)="onCoverPicked($event)" hidden>
+    </div>
 
-      <div class="me">
-        <div class="avatar-wrap">
-          <label class="avatar" [class.busy]="photoBusy" title="Change your photo">
-            <img *ngIf="photo" [src]="photo | sized:'avatar'" alt="Your photo">
-            <span *ngIf="!photo">{{ initials }}</span>
-            <input type="file" accept="image/*" (change)="onPhotoPicked($event)" hidden>
-            <span class="camera" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-            </span>
-          </label>
-          <button class="link small" *ngIf="photo && !photoBusy" (click)="removePhoto()">Remove photo</button>
-        </div>
+    <div class="pp-sheet">
+      <div class="pp-me">
+        <button type="button" class="pp-avatar avatar-btn" #avatarBtn (click)="photoMenu(avatarBtn)" [class.busy]="photoBusy"
+                [attr.aria-label]="photo ? 'Change or remove your profile photo' : 'Add a profile photo'">
+          <img *ngIf="photo" [src]="photo | sized:'avatar'" alt="">
+          <ng-container *ngIf="!photo">{{ initials }}</ng-container>
+          <span class="avatar-busy" *ngIf="photoBusy" aria-hidden="true"><span class="spin"></span></span>
+        </button>
+        <span class="camera" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        </span>
+        <input type="file" accept="image/*" #photoInput (change)="onPhotoPicked($event)" hidden>
 
-        <div class="name-row" *ngIf="!editingName">
-          <h1>{{ name }}</h1>
-          <button class="icon-btn" (click)="startEditName()" title="Edit name" aria-label="Edit name">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
-          </button>
-        </div>
-        <form class="name-edit" *ngIf="editingName" (ngSubmit)="saveName()">
-          <input name="name" [(ngModel)]="nameDraft" maxlength="60" placeholder="Your name" autofocus>
-          <button type="submit" class="btn primary" [disabled]="savingName || !nameDraft.trim()">Save</button>
-          <button type="button" class="btn" (click)="editingName = false">Cancel</button>
+        <button type="button" class="name-btn" *ngIf="!editingName" (click)="startEditName()" [attr.aria-label]="name + '. Edit name'">
+          <h1 class="pp-name">{{ me ? name : '' }}</h1>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+        </button>
+        <form class="edit-row" *ngIf="editingName" (ngSubmit)="saveName()">
+          <input name="name" [(ngModel)]="nameDraft" maxlength="60" placeholder="Your name" aria-label="Your name" autofocus>
+          <button type="submit" class="mini primary" [disabled]="savingName || !nameDraft.trim()">Save</button>
+          <button type="button" class="mini" (click)="editingName = false">Cancel</button>
         </form>
-        <p class="email">{{ me.email }}</p>
+
+        <button type="button" class="rank-chip" *ngIf="rank" (click)="scrollToJourney()" [attr.aria-label]="'Your rank: ' + rank.look.name + '. See your journey'">
+          <app-rank-badge [level]="rank.level" [size]="22"></app-rank-badge>{{ rank.look.name }}
+        </button>
+        <span class="email" *ngIf="me?.email">{{ me!.email }}</span>
         <span class="since" *ngIf="since">Exploring since {{ since }}</span>
+
+        <!-- Bio: shown on your public profile -->
+        <ng-container *ngIf="me">
+          <button type="button" class="bio-btn" *ngIf="!editingBio" (click)="startEditBio()" [attr.aria-label]="me.bio ? 'Your bio: ' + me.bio + '. Edit bio' : 'Add a bio'">
+            <span [class.bio-add]="!me.bio">{{ me.bio || 'Add a bio' }}</span>
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+          </button>
+          <form class="bio-form" *ngIf="editingBio" (ngSubmit)="saveBio()">
+            <textarea name="bio" [(ngModel)]="bioDraft" [maxlength]="bioMax" rows="3" placeholder="A line about you, shown on your public profile" aria-label="Your bio" autofocus></textarea>
+            <div class="bio-foot">
+              <span class="bio-count" [class.near]="bioDraft.length > bioMax - 20">{{ bioDraft.length }}/{{ bioMax }}</span>
+              <button type="button" class="mini" (click)="editingBio = false">Cancel</button>
+              <button type="submit" class="mini primary" [disabled]="savingBio">{{ savingBio ? 'Saving…' : 'Save' }}</button>
+            </div>
+          </form>
+        </ng-container>
       </div>
 
-      <!-- What the titles mean -->
-      <div class="levels" *ngIf="showLevels">
-        <p class="levels-lead">
-          <ng-container *ngIf="level.next">{{ level.toNext }} more {{ level.toNext === 1 ? 'trip' : 'trips' }} to become a <strong>{{ level.next.title }}</strong>.</ng-container>
-          <ng-container *ngIf="!level.next">The top title. Safe travels!</ng-container>
-        </p>
-        <div class="level" *ngFor="let l of levels; let i = index" [class.on]="l.title === level.title">
-          <span>{{ l.title }}</span><span>{{ levelRange(i) }}</span>
+      <!-- Travel stats -->
+      <section class="pp-section">
+        <h2 class="pp-h">Travel stats</h2>
+        <div class="stats">
+          <div class="stat" *ngFor="let t of statTiles" [attr.aria-label]="t.value + ' ' + t.label">
+            <span class="stat-icon" aria-hidden="true">{{ t.icon }}</span>
+            <strong>{{ t.value }}</strong>
+            <span>{{ t.label }}</span>
+          </div>
+          <ng-container *ngIf="!me"><div class="stat stat--skel" *ngFor="let i of [1,2,3,4]"></div></ng-container>
         </div>
-      </div>
-    </aside>
+      </section>
 
-    <main class="details">
-      <!-- Stats -->
-      <div class="stats">
-        <div class="stat"><strong>{{ me.stats.trips }}</strong><span>{{ me.stats.trips === 1 ? 'Trip' : 'Trips' }}</span></div>
-        <div class="stat"><strong>{{ me.stats.destinations }}</strong><span>Destinations</span></div>
-        <div class="stat"><strong>{{ me.stats.placesSaved }}</strong><span>Saved spots</span></div>
-        <div class="stat"><strong>{{ me.stats.favourites }}</strong><span>Favourites</span></div>
-      </div>
+      <!-- Your journey -->
+      <section class="pp-section" #journey *ngIf="rank">
+        <h2 class="pp-h">Your journey</h2>
+        <app-journey-card [rank]="rank" (openRank)="openRank($event)" (openHow)="openRank('how')"></app-journey-card>
+      </section>
 
       <!-- Up next -->
-      <section *ngIf="nextTrip">
-        <h2>Up next</h2>
-        <button class="next-trip" (click)="openTrip()">
-          <div class="next-icon">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
-          </div>
-          <div class="next-text">
+      <section class="pp-section" *ngIf="nextTrip">
+        <h2 class="pp-h">Up next</h2>
+        <button class="next-trip" type="button" (click)="openTrip()" [attr.aria-label]="nextTrip.name + ', ' + nextLabel">
+          <span class="next-icon" aria-hidden="true">✈️</span>
+          <span class="next-text">
             <strong>{{ nextTrip.name }}</strong>
             <span>{{ nextDates }}<ng-container *ngIf="nextTrip.primaryDestination"> · {{ nextTrip.primaryDestination }}</ng-container></span>
-          </div>
+          </span>
           <span class="pill">{{ nextLabel }}</span>
         </button>
       </section>
 
-      <section>
-        <div class="group">
-          <button class="list-row" (click)="go('/settings')">
-            <span class="row-icon"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
-            <span class="row-label">Settings</span>
-            <span class="row-value">Account, privacy and more</span>
-            <span class="chev">›</span>
-          </button>
+      <!-- The same as your public profile -->
+      <section class="pp-section" *ngIf="vibes.length">
+        <h2 class="pp-h">Travel style</h2>
+        <div class="pp-style">
+          <span class="pp-style-item" *ngFor="let v of vibes"><span class="pp-style-icon" aria-hidden="true">{{ vibeIcon(v) }}</span>{{ vibeLabel(v) }}</span>
         </div>
       </section>
-    </main>
-  </div>
+
+      <section class="pp-section" *ngIf="places.length">
+        <h2 class="pp-h">Where I've been</h2>
+        <app-where-been [places]="places" [active]="active" (select)="active = $event"></app-where-been>
+      </section>
+
+      <section class="pp-section" *ngIf="stories.length">
+        <div class="pp-h-row">
+          <h2 class="pp-h">{{ active ? 'Stories from ' + activeLabel : 'Stories' }}</h2>
+          <button class="pp-link" type="button" *ngIf="active" (click)="active = null">Show all</button>
+          <a class="pp-link" routerLink="/my-stories" *ngIf="!active">See all</a>
+        </div>
+        <app-story-grid [stories]="shownStories"></app-story-grid>
+      </section>
+
+      <section class="pp-section">
+        <div class="links">
+          <a class="link-row" routerLink="/liked-stories"><span aria-hidden="true">♥</span><span class="link-label">Liked stories</span><span class="chev" aria-hidden="true">›</span></a>
+          <a class="link-row" *ngIf="me" [routerLink]="['/traveller', me.id]"><span aria-hidden="true">👁</span><span class="link-label">See your public profile</span><span class="chev" aria-hidden="true">›</span></a>
+          <a class="link-row" routerLink="/settings"><span aria-hidden="true">⚙︎</span><span class="link-label">Settings</span><span class="chev" aria-hidden="true">›</span></a>
+        </div>
+      </section>
+    </div>
+  </ng-container>
 </div>

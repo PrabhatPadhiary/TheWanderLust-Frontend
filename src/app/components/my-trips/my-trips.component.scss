@@ -338,3 +338,21 @@
   &:hover { background: #C53F30; }
   &:disabled { opacity: 0.4; cursor: default; }
 }
+
+// ── Memories: a shelf of books ──
+.memories { margin-top: 48px; }
+.memories-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px;
+  h2 { margin: 0; font-family: 'Playfair Display', Georgia, serif; font-size: 1.9rem; font-weight: 700; color: #1C2833; }
+  p { margin: 2px 0 0; font-size: 0.88rem; color: #7B8A97; } }
+.year-chips { display: flex; gap: 6px; flex-wrap: wrap;
+  button { padding: 7px 14px; border-radius: 999px; border: 1px solid #DDE4E9; background: #fff; color: #2B3F51; font-family: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    &.on { background: #2B3F51; border-color: #2B3F51; color: #fff; } } }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 30px 22px; padding: 6px 4px 0;
+  @media (max-width: 640px) { grid-template-columns: repeat(2, 1fr); gap: 24px 16px; } }
+.book-open { display: block; width: 100%; padding: 0; border: none; background: none; cursor: pointer; border-radius: 4px 8px 8px 4px;
+  box-shadow: 0 2px 3px rgba(28,40,51,.12), 0 14px 26px rgba(28,40,51,.18);
+  transition: transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s;
+  &:hover { transform: translateY(-6px) rotate(-1deg); box-shadow: 0 4px 6px rgba(28,40,51,.12), 0 22px 36px rgba(28,40,51,.22); }
+  &:focus-visible { outline: 3px solid #D9481C; outline-offset: 3px; } }
+.book-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding: 0 2px; }
+.book-trip { font-size: 0.82rem; font-weight: 600; color: #3F5A73; cursor: pointer; &:hover { color: #D9481C; } }

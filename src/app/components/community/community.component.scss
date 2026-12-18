@@ -1833,3 +1833,7 @@ app-site-footer { display: block; margin-top: 72px; }
   }
 }
 .cluster.solo .pblur { width: 100%; }
+
+// The author opens their profile (above the title's stretched link).
+a.story-by { position: relative; z-index: 2; text-decoration: none; color: inherit; min-width: 0;
+  &:hover span { text-decoration: underline; } }

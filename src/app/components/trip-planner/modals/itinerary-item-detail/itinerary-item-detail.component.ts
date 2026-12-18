@@ -25,6 +25,11 @@ export class ItineraryItemDetailComponent {
   startTime: string;
   endTime: string;
   notes: string;
+  /**
+   * Stops planned in the app often have no clock time, just a part of the
+   * day. Keep it that way unless the person chooses to add a time.
+   */
+  hasTime: boolean;
   saving = false;
   deleting = false;
   startDropdownOpen = false;
@@ -52,6 +57,7 @@ export class ItineraryItemDetailComponent {
   ) {
     this.title = data.item.title;
     this.category = data.item.category;
+    this.hasTime = !!data.item.startTime;
     this.startTime = data.item.startTime || '09:00';
     this.endTime = data.item.endTime || '10:00';
     this.notes = data.item.notes || '';
@@ -62,6 +68,11 @@ export class ItineraryItemDetailComponent {
         this.timeOptions.push(`${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`);
       }
     }
+  }
+
+  get slotLabel(): string {
+    const s = this.data.item.slot;
+    return s && s !== 'anytime' ? s.charAt(0).toUpperCase() + s.slice(1) : 'Anytime';
   }
 
   formatTimeLabel(time: string): string {
@@ -95,11 +106,11 @@ export class ItineraryItemDetailComponent {
     if (this.saving) return;
     this.saving = true;
 
-    const dto: any = {
-      startTime: this.startTime,
-      endTime: this.endTime,
-      notes: this.notes || null
-    };
+    const dto: any = { notes: this.notes || null };
+    if (this.hasTime) {
+      dto.startTime = this.startTime;
+      dto.endTime = this.endTime;
+    }
 
     // Only include title/category if manual item
     if (this.isManualItem) {
@@ -112,8 +123,7 @@ export class ItineraryItemDetailComponent {
         this.saving = false;
         const updated: ItineraryItemResponse = {
           ...this.data.item,
-          startTime: this.startTime,
-          endTime: this.endTime,
+          ...(this.hasTime ? { startTime: this.startTime, endTime: this.endTime } : {}),
           notes: this.notes || null,
           ...(this.isManualItem ? { title: this.title.trim(), category: this.category } : {})
         };

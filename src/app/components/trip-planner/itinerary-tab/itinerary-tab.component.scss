@@ -650,3 +650,211 @@
   .schedule-col { height: 70vh; flex: none; }
   .unscheduled-col { width: auto; }
 }
+
+// ===== List view: the day by part of the day (like the app) =====
+.view-switch {
+  margin-left: auto;
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: #E4E9ED;
+
+  button {
+    border: 0;
+    background: none;
+    padding: 6px 14px;
+    min-height: 32px;
+    border-radius: 999px;
+    font: 600 0.76rem 'Poppins', sans-serif;
+    color: #5B6B79;
+    cursor: pointer;
+  }
+  .view-switch--on { background: #1C2833; color: #fff; }
+}
+
+.untimed-note {
+  align-self: flex-start;
+  margin: 0 0 6px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #FFF3E8;
+  color: #8A4A17;
+  font: 500 0.76rem 'Poppins', sans-serif;
+  cursor: pointer;
+}
+
+.day-list {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  background: #fff;
+  border-radius: 24px;
+  box-shadow: 0 8px 24px rgba(43, 63, 81, 0.07);
+}
+
+.slot-group { display: flex; flex-direction: column; gap: 8px; }
+.slot-group + .slot-group { padding-top: 14px; border-top: 1px solid #EEF1F3; }
+
+.slot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  h4 {
+    margin: 0;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #7B8A97;
+  }
+}
+
+.slot-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #F1F4F6;
+  color: #2B3F51;
+  font: 600 0.78rem 'Poppins', sans-serif;
+  cursor: pointer;
+}
+
+.stop-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 12px 10px 0;
+  border: 0;
+  border-radius: 14px;
+  background: #F6F8F9;
+  text-align: left;
+  font-family: 'Poppins', sans-serif;
+  color: #1C2833;
+  cursor: pointer;
+  overflow: hidden;
+  transition: background 0.15s;
+
+  @media (hover: hover) { &:hover { background: #EEF2F4; } }
+  &:active { background: #E8EDF0; }
+}
+.stop-bar {
+  align-self: stretch;
+  width: 4px;
+  margin: -10px 0;
+  flex-shrink: 0;
+  background: var(--cat, #94A7B8);
+}
+.stop-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  strong { font-size: 0.9rem; font-weight: 600; overflow-wrap: anywhere; }
+}
+.stop-meta { font-size: 0.74rem; color: #7B8A97; }
+.stop-chevron { flex-shrink: 0; color: #A9B5BF; }
+
+.slot-empty { margin: 0; font-size: 0.8rem; color: #A9B5BF; }
+
+.slot-add {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #F6F8F9;
+
+  .quick-add-categories { flex-wrap: wrap; }
+}
+.slot-add-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #DCE3E8;
+  border-radius: 10px;
+  background: #fff;
+  font: 16px 'Poppins', sans-serif; // 16px: iPhone doesn't zoom in
+  color: #1C2833;
+  outline: none;
+  &:focus { border-color: #2B3F51; }
+}
+.slot-add-hint { margin: 0; font-size: 0.74rem; color: #7B8A97; }
+
+.unscheduled-hint { margin: -8px 0 12px; font-size: 0.76rem; color: #7B8A97; }
+.itinerary-split--list .unscheduled-card {
+  cursor: pointer;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.unscheduled-card--picked { box-shadow: 0 0 0 2px #2B3F51 !important; }
+.unscheduled-card-add { font-size: 1.1rem; font-weight: 600; color: #5B6B79; line-height: 1; }
+
+.slot-picker {
+  margin: 6px 0 4px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 0.76rem;
+  color: #5B6B79;
+
+  div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  button {
+    min-height: 36px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: #1C2833;
+    color: #fff;
+    font: 600 0.78rem 'Poppins', sans-serif;
+    cursor: pointer;
+  }
+}
+
+@media (max-width: 900px) {
+  .day-list { flex: none; overflow: visible; padding: 16px 14px; }
+}
+@media (max-width: 600px) {
+  .itinerary-legend { gap: 10px; }
+  .itinerary-legend--list .legend-item { display: none; } // each stop says its type
+  .day-tab { padding: 8px 14px 6px; }
+}
+.itinerary-split--list .unscheduled-card strong { white-space: normal; overflow: visible; text-overflow: clip; }
+
+// Tonight's stay: a quiet line above the day.
+.tonight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin: 0 0 12px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: #F6F3FA;
+  color: #4B4F7A;
+  font: 0.84rem 'Poppins', sans-serif;
+  text-align: left;
+  cursor: pointer;
+  strong { font-weight: 600; color: #1C2833; }
+  &--ask { background: #F6F8F9; color: #5B6B79; }
+}
+.tonight-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tonight-of { color: #7B8A97; }
+.tonight-chev { flex-shrink: 0; color: #9AA7B2; }
+.tonight-add { flex-shrink: 0; font-weight: 600; color: #D9481C; }
