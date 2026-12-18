@@ -101,6 +101,9 @@ export class PublicTripComponent implements OnInit, OnDestroy {
   private map: any = null;
   private mapObserver: IntersectionObserver | null = null;
   private dayObserver: IntersectionObserver | null = null;
+  private visibleDays = new Set<number>();
+  private pinnedDay: number | null = null;
+  private unpinTimer: ReturnType<typeof setTimeout> | undefined;
   private mapHost: ElementRef<HTMLElement> | null = null;
 
   @ViewChild('mapHost') set mapHostRef(ref: ElementRef<HTMLElement> | undefined) {
@@ -125,6 +128,7 @@ export class PublicTripComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.mapObserver?.disconnect();
     this.dayObserver?.disconnect();
+    clearTimeout(this.unpinTimer);
   }
 
   private async load(): Promise<void> {
@@ -299,7 +303,16 @@ export class PublicTripComponent implements OnInit, OnDestroy {
 
   goToDay(n: number): void {
     const el = this.host.nativeElement.querySelector(`#day-${n}`);
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!el) return;
+    // The tapped day stays chosen while the page scrolls past the others.
+    this.pinnedDay = n;
+    this.setActiveDay(n);
+    clearTimeout(this.unpinTimer);
+    // Let go when the scroll ends (or after 2 s where 'scrollend' isn't supported).
+    const unpin = () => { this.pinnedDay = null; clearTimeout(this.unpinTimer); window.removeEventListener('scrollend', unpin); };
+    window.addEventListener('scrollend', unpin, { once: true });
+    this.unpinTimer = setTimeout(unpin, 2000);
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   trackById(_: number, x: { id: string }): string { return x.id; }
@@ -310,16 +323,32 @@ export class PublicTripComponent implements OnInit, OnDestroy {
   private watchDays(): void {
     if (typeof IntersectionObserver === 'undefined') return;
     this.dayObserver?.disconnect();
+    this.visibleDays.clear();
+    // Each callback lists only the days that changed, so keep the whole set:
+    // the top-most day showing is the one chosen.
     this.dayObserver = new IntersectionObserver(entries => {
-      const seen = entries.filter(e => e.isIntersecting)
-        .map(e => Number((e.target as HTMLElement).dataset['day']));
-      if (!seen.length) return;
-      this.zone.run(() => { this.activeDay = Math.min(...seen); });
-      const chip = this.host.nativeElement.querySelector(`[data-chip="${this.activeDay}"]`) as HTMLElement | null;
-      chip?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      for (const e of entries) {
+        const n = Number((e.target as HTMLElement).dataset['day']);
+        if (e.isIntersecting) this.visibleDays.add(n); else this.visibleDays.delete(n);
+      }
+      if (this.pinnedDay != null || !this.visibleDays.size) return;
+      this.zone.run(() => this.setActiveDay(Math.min(...this.visibleDays)));
     }, { rootMargin: '-120px 0px -60% 0px' });
     this.host.nativeElement.querySelectorAll('[data-day]').forEach(el => this.dayObserver!.observe(el));
   }
+
+  /** Highlight a day's chip and slide the chip bar (only the bar: scrolling
+   *  the chip into view would stop the page's own scroll halfway). */
+  private setActiveDay(n: number): void {
+    if (this.activeDay === n) return;
+    this.activeDay = n;
+    const bar = this.host.nativeElement.querySelector('.pt-daybar') as HTMLElement | null;
+    const chip = bar?.querySelector(`[data-chip="${n}"]`) as HTMLElement | null;
+    if (!bar || !chip) return;
+    const left = chip.offsetLeft - (bar.clientWidth - chip.offsetWidth) / 2;
+    bar.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+  }
+
 
   // ── Map: made when scrolled to (each map load is billed by Google) ──
 
