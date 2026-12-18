@@ -40,7 +40,75 @@ export class InviteModalComponent implements OnInit {
     private sanitizer: DomSanitizer,
   ) {}
 
+  // ── The plan as a web page (public link): anyone with it can view, no sign-in ──
+
+  /** undefined = loading, null = off. */
+  publicId: string | null | undefined = undefined;
+  publicBusy = false;
+  publicCopied = false;
+  publicError = '';
+
+  get publicUrl(): string {
+    return this.publicId ? `${window.location.origin}/t/${this.publicId}` : '';
+  }
+
+  private loadPublicLink(): void {
+    this.extras.getPublicLink(this.data.tripId)
+      .then(id => { this.publicId = id; })
+      .catch(() => { this.publicId = null; this.publicError = 'Couldn\'t check the web page link.'; });
+  }
+
+  async turnOnPublic(): Promise<void> {
+    await this.changePublic(() => this.extras.createPublicLink(this.data.tripId));
+  }
+
+  async newPublicLink(): Promise<void> {
+    const ok = await this.actions.choose({
+      title: 'Make a new web page link?',
+      message: 'The current link stops working. Anyone you sent it to will need the new one.',
+      options: [{ key: 'new', label: 'Make a new link', danger: true }],
+    });
+    if (ok === 'new') await this.changePublic(() => this.extras.createPublicLink(this.data.tripId));
+  }
+
+  async turnOffPublic(): Promise<void> {
+    const ok = await this.actions.choose({
+      title: 'Turn off the web page?',
+      message: 'The link stops working and nobody with it can see the plan. People on the trip keep their access.',
+      options: [{ key: 'off', label: 'Turn off', danger: true }],
+    });
+    if (ok === 'off') await this.changePublic(() => this.extras.deletePublicLink(this.data.tripId).then(() => null));
+  }
+
+  private async changePublic(action: () => Promise<string | null>): Promise<void> {
+    if (this.publicBusy) return;
+    this.publicBusy = true;
+    this.publicError = '';
+    try {
+      this.publicId = await action();
+      this.publicCopied = false;
+    } catch (err) {
+      this.publicError = messageFrom(err, 'Something went wrong. Please try again.');
+    } finally {
+      this.publicBusy = false;
+    }
+  }
+
+  copyPublicLink(): void {
+    if (!this.publicUrl) return;
+    navigator.clipboard?.writeText(this.publicUrl).then(() => {
+      this.publicCopied = true;
+      setTimeout(() => { this.publicCopied = false; }, 2000);
+    });
+  }
+
+  sharePublic(): void {
+    if (!this.publicUrl || !navigator.share) return;
+    navigator.share({ title: this.data.tripName, text: `${this.data.tripName}: the day-by-day plan`, url: this.publicUrl }).catch(() => {});
+  }
+
   ngOnInit(): void {
+    this.loadPublicLink();
     this.extras.getShareLinks(this.data.tripId)
       .then(l => { this.links = l; this.drawQr(); })
       .catch(err => { this.error = messageFrom(err, 'Couldn\'t get the invite link. Check your connection and try again.'); })

@@ -70,7 +70,6 @@ const routes: Routes = [
     PollComposerComponent,
     SettleUpCardComponent,
     StayEditorComponent,
-    DaySkyComponent,
     DuplicateTripComponent,
     ChecklistImportComponent,
     AddChecklistItemModalComponent,
@@ -82,6 +81,7 @@ const routes: Routes = [
     MatInputModule,
     MatFormFieldModule,
     DragDropModule,
+    DaySkyComponent,
   ],
 })
 export class TripPlannerModule {}

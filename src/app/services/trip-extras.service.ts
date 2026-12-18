@@ -173,7 +173,7 @@ const WEATHER_NOW_MAX_MS = 55 * 60 * 1000;          // Google: keep current cond
 const WEATHER_FORECAST_MAX_MS = 23 * 60 * 60 * 1000; // Google: keep daily forecasts ≤ 24 hours
 
 /** Only what may still be kept and shown. */
-function freshWeather(data: TripWeather | null | undefined): TripWeather {
+export function freshWeather(data: TripWeather | null | undefined): TripWeather {
   const age = (iso: string | null | undefined) => { const t = parseTime(iso); return Number.isFinite(t) ? Date.now() - t : Infinity; };
   return {
     destinations: (data?.destinations || [])
@@ -315,6 +315,23 @@ export class TripExtrasService {
   /** A new link for a role; the old one stops working (owner only). */
   resetShareLink(tripId: string, role: 'member' | 'viewer'): Promise<ShareLinks> {
     return this.call('POST', `/trips/${encodeURIComponent(tripId)}/share-links/reset`, { role });
+  }
+
+  /** The trip's public link id (wayraa.com/t/<id>), or null when it's off. Owner and editors. */
+  async getPublicLink(tripId: string): Promise<string | null> {
+    const res = await this.call<{ id: string | null }>('GET', `/trips/${encodeURIComponent(tripId)}/public-link`);
+    return res?.id || null;
+  }
+
+  /** Turn the public link on, or replace it (the old one stops working). Owner only. */
+  async createPublicLink(tripId: string): Promise<string | null> {
+    const res = await this.call<{ id: string | null }>('POST', `/trips/${encodeURIComponent(tripId)}/public-link`);
+    return res?.id || null;
+  }
+
+  /** Turn the public link off. Owner only. */
+  async deletePublicLink(tripId: string): Promise<void> {
+    await this.call('DELETE', `/trips/${encodeURIComponent(tripId)}/public-link`);
   }
 
   /** "Use this plan again": a copy you own; with a start date, the day plans move to it. */

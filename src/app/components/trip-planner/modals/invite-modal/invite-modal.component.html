@@ -63,5 +63,39 @@
         {{ resetting ? 'Making a new link…' : 'Make a new link' }}
       </button>
     </ng-container>
+
+    <!-- The plan as a web page: for people who aren't joining (customers, family) -->
+    <section class="invite-public">
+      <div class="invite-public-head">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <div>
+          <strong>Share as a web page</strong>
+          <span>{{ publicId === undefined ? 'Checking…' : publicId ? 'On · anyone with the link can view' : 'Off' }}</span>
+        </div>
+      </div>
+      <p class="invite-public-hint">Opens in any browser, no app or sign-in. Shows the days, stays and map; people, money and the checklist stay private.</p>
+
+      <ng-container *ngIf="publicUrl; else publicOff">
+        <div class="invite-link-row">
+          <input type="text" class="invite-link-input" [value]="publicUrl" readonly (click)="selectInput($event)" aria-label="Web page link">
+          <button class="invite-copy-btn" [class.copied]="publicCopied" (click)="copyPublicLink()">{{ publicCopied ? 'Copied!' : 'Copy' }}</button>
+        </div>
+        <div class="invite-public-actions">
+          <a [href]="publicUrl" target="_blank" rel="noopener">Open page</a>
+          <button type="button" *ngIf="canShare" (click)="sharePublic()">Share</button>
+          <ng-container *ngIf="data.isOwner">
+            <button type="button" (click)="newPublicLink()" [disabled]="publicBusy">New link</button>
+            <button type="button" class="danger" (click)="turnOffPublic()" [disabled]="publicBusy">Turn off</button>
+          </ng-container>
+        </div>
+      </ng-container>
+      <ng-template #publicOff>
+        <button class="invite-share-btn" *ngIf="data.isOwner && publicId === null" (click)="turnOnPublic()" [disabled]="publicBusy">
+          {{ publicBusy ? 'Turning on…' : 'Turn on web page' }}
+        </button>
+        <p class="invite-expires" *ngIf="!data.isOwner && publicId === null">Only the trip owner can turn this on.</p>
+      </ng-template>
+      <p class="invite-error" *ngIf="publicError" role="alert">{{ publicError }}</p>
+    </section>
   </div>
 </div>

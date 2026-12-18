@@ -1,4 +1,5 @@
 import { Component, Input } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { Sky, StopWeather, TripWeather, parseTime } from '../../../services/trip-extras.service';
 
 export type SkyPhase = 'dawn' | 'day' | 'dusk' | 'night';
@@ -73,7 +74,9 @@ const DAY_COLORS: Record<Sky, [string, string]> = {
   selector: 'app-day-sky',
   templateUrl: './day-sky.component.html',
   styleUrls: ['./day-sky.component.scss'],
-  standalone: false,
+  // Standalone: the public trip page (/t/<id>) uses it without the planner.
+  standalone: true,
+  imports: [CommonModule],
 })
 export class DaySkyComponent {
   @Input({ required: true }) sky!: DaySkyView;

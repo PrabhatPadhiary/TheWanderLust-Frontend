@@ -1,0 +1,135 @@
+<div class="pt-page">
+
+  <!-- Loading: the cover's shape, so nothing jumps -->
+  <div class="pt-loading" *ngIf="status === 'loading'" aria-busy="true" aria-label="Loading the trip">
+    <div class="pt-hero pt-hero--skeleton"></div>
+    <div class="pt-wrap">
+      <div class="pt-skel pt-skel--line"></div>
+      <div class="pt-skel pt-skel--line short"></div>
+      <div class="pt-skel pt-skel--card"></div>
+    </div>
+  </div>
+
+  <!-- Link off, replaced or never existed -->
+  <div class="pt-message" *ngIf="status === 'gone'">
+    <div class="pt-message-card">
+      <h1>This trip link isn't working</h1>
+      <p>It may have been turned off or replaced with a new one. Ask whoever sent it for the latest link.</p>
+      <a class="pt-btn" routerLink="/">Go to Wayraa</a>
+    </div>
+  </div>
+
+  <div class="pt-message" *ngIf="status === 'error'">
+    <div class="pt-message-card">
+      <h1>Couldn't load the trip</h1>
+      <p>Check your connection and try again.</p>
+      <button type="button" class="pt-btn" (click)="retry()">Try again</button>
+    </div>
+  </div>
+
+  <ng-container *ngIf="status === 'ready' && trip as t">
+
+    <!-- ── Cover ── -->
+    <header class="pt-hero">
+      <img *ngIf="coverUrl" [src]="coverUrl" alt="" (error)="coverFailed = true" fetchpriority="high">
+      <div class="pt-hero-shade"></div>
+      <div class="pt-hero-text">
+        <span class="pt-kicker">Trip plan</span>
+        <h1>{{ t.name }}</h1>
+        <p class="pt-hero-facts">
+          <span *ngIf="lengthLabel">{{ lengthLabel }}</span>
+          <span *ngIf="dateLabel">{{ dateLabel }}</span>
+        </p>
+      </div>
+    </header>
+
+    <main class="pt-wrap">
+
+      <!-- Route -->
+      <ol class="pt-route" *ngIf="stopNames.length" aria-label="Places on this trip">
+        <li *ngFor="let name of stopNames; let i = index">
+          <span class="pt-route-n">{{ i + 1 }}</span>{{ name }}
+        </li>
+      </ol>
+
+      <p class="pt-description" *ngIf="t.description">{{ t.description }}</p>
+
+      <!-- ── Stays ── -->
+      <section class="pt-section" *ngIf="stays.length">
+        <h2>Where you'll stay</h2>
+        <ul class="pt-stays">
+          <li class="pt-stay" *ngFor="let s of stays; trackBy: trackById">
+            <div class="pt-stay-photo">
+              <img *ngIf="photoOf(s) as src" [src]="src" alt="" loading="lazy" (error)="failedPhotos.add(s.id)">
+              <svg *ngIf="!photoOf(s)" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20V9l9-5 9 5v11"/><path d="M9 20v-6h6v6"/></svg>
+            </div>
+            <div class="pt-stay-body">
+              <span class="pt-stay-where">{{ s.stopName }}<ng-container *ngIf="nights(s) as n"> · {{ n }} night{{ n === 1 ? '' : 's' }}</ng-container></span>
+              <strong class="pt-stay-name">{{ s.placeName }}</strong>
+              <span class="pt-stay-dates" *ngIf="s.checkIn">
+                {{ shortDate(s.checkIn) }}<ng-container *ngIf="s.checkInTime">, {{ clock(s.checkInTime) }}</ng-container>
+                <ng-container *ngIf="s.checkOut"> → {{ shortDate(s.checkOut) }}<ng-container *ngIf="s.checkOutTime">, {{ clock(s.checkOutTime) }}</ng-container></ng-container>
+              </span>
+              <a class="pt-link" *ngIf="mapsLink(s) as href" [href]="href" target="_blank" rel="noopener">Directions</a>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- ── Day by day ── -->
+      <section class="pt-section" *ngIf="days.length">
+        <h2>Day by day</h2>
+
+        <nav class="pt-daybar" aria-label="Jump to a day">
+          <button type="button" *ngFor="let d of days; trackBy: trackByDay"
+                  [attr.data-chip]="d.n" [class.on]="d.n === activeDay"
+                  [attr.aria-current]="d.n === activeDay ? 'true' : null"
+                  (click)="goToDay(d.n)">
+            <span>Day {{ d.n }}</span>
+            <small>{{ d.label }}</small>
+          </button>
+        </nav>
+
+        <article class="pt-day" *ngFor="let d of days; trackBy: trackByDay" [id]="'day-' + d.n" [attr.data-day]="d.n">
+          <header class="pt-day-head">
+            <span class="pt-day-n">Day {{ d.n }}</span>
+            <h3>{{ d.label }}<ng-container *ngIf="d.stop"> · {{ d.stop.name }}</ng-container></h3>
+          </header>
+
+          <app-day-sky *ngIf="d.sky" [sky]="d.sky" [place]="d.stop?.name || ''"></app-day-sky>
+
+          <ol class="pt-items" *ngIf="d.items.length; else freeDay">
+            <li class="pt-item" *ngFor="let item of d.items; trackBy: trackById" [ngClass]="categoryClass(item.category)">
+              <span class="pt-item-time">{{ timeLabel(item) }}<small *ngIf="item.startTime && item.endTime">to {{ clock(item.endTime) }}</small></span>
+              <span class="pt-item-dot" aria-hidden="true"></span>
+              <div class="pt-item-body">
+                <span class="pt-item-cat">{{ categoryLabel(item.category) }}</span>
+                <strong class="pt-item-title">{{ item.title }}</strong>
+                <p class="pt-item-notes" *ngIf="item.notes">{{ item.notes }}</p>
+                <a class="pt-link" *ngIf="item.place && mapsLink(item.place) as href" [href]="href" target="_blank" rel="noopener">Open in Google Maps</a>
+              </div>
+            </li>
+          </ol>
+          <ng-template #freeDay><p class="pt-free">Free day, nothing planned yet.</p></ng-template>
+        </article>
+      </section>
+
+      <!-- ── Map (made when scrolled to) ── -->
+      <section class="pt-section" *ngIf="hasMap">
+        <h2>On the map</h2>
+        <div class="pt-map" #mapHost></div>
+      </section>
+
+      <p class="pt-live">This plan updates live. Open this link again any time to see the latest version.</p>
+    </main>
+
+    <!-- ── Made with Wayraa ── -->
+    <footer class="pt-footer">
+      <div class="pt-footer-inner">
+        <a routerLink="/" class="pt-brand">Wayraa</a>
+        <p>Plan trips together: every day on a map, the stays, budget and checklist in one place.</p>
+        <a class="pt-btn pt-btn--light" routerLink="/download">Plan your own trip</a>
+      </div>
+    </footer>
+  </ng-container>
+</div>
