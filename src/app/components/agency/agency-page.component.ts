@@ -330,7 +330,9 @@ export class AgencyPageComponent implements OnInit, OnDestroy {
   async switchBack(): Promise<void> {
     const ok = await this.actions.choose({
       title: 'Switch back to a personal account?',
-      message: 'Your agency details and logo are removed, and your trips stop showing them. The trips themselves stay.',
+      message: 'Removed: your agency name, logo, phone, WhatsApp, email, website and the Verified badge. Customers stop seeing your agency card on your trips. '
+        + 'Kept: all your trips and plans. Links you sent keep working, and customers who joined keep getting updates. '
+        + 'You can register again anytime, but Verified has to be checked again.',
       options: [{ key: 'remove', label: 'Switch back', danger: true }],
     });
     if (ok !== 'remove') return;
