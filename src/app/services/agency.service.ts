@@ -61,6 +61,11 @@ export class AgencyService {
     return value;
   }
 
+  /** Report the agency on a trip (from its public link). reason: fake | impersonation | scam | other */
+  reportAgency(shareId: string, reason: string): Promise<{ message: string }> {
+    return this.call('POST', '/agencies/report', { shareId, reason, details: null });
+  }
+
   /** The agency last loaded: the profile, null (personal) or undefined (not known yet). */
   peekMine(): AgencyCard | null | undefined {
     try {

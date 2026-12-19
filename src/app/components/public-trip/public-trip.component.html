@@ -81,6 +81,25 @@
         </div>
       </section>
 
+      <!-- Report this agency: fake, impersonating, a scam -->
+      <div class="pt-report" *ngIf="t.agency">
+        <p class="pt-report-done" *ngIf="reported; else reportBox" role="status">Thanks for letting us know. We'll look into this agency within 24 hours.</p>
+        <ng-template #reportBox>
+          <button type="button" class="pt-report-link" *ngIf="!reportOpen" (click)="reportOpen = true">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4M4 4h13l-2 4 2 4H4"/></svg>Report this agency
+          </button>
+          <div class="pt-report-box" *ngIf="reportOpen">
+            <strong>What's wrong with {{ t.agency.name }}?</strong>
+            <span>Wayraa checks every report, and your name isn't shared with the agency.</span>
+            <div class="pt-report-reasons">
+              <button type="button" *ngFor="let r of reportReasons" (click)="reportAgency(r.key)" [disabled]="reporting">{{ r.label }}</button>
+            </div>
+            <p class="pt-report-error" *ngIf="reportError">{{ reportError }}</p>
+            <button type="button" class="pt-report-cancel" (click)="reportOpen = false; reportError = ''">Cancel</button>
+          </div>
+        </ng-template>
+      </div>
+
       <!-- Live updates: join an agency trip (signed in) -->
       <section class="pt-updates" *ngIf="t.canJoin">
         <ng-container *ngIf="!myTripId; else onTrip">

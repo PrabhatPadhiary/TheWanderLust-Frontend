@@ -212,6 +212,46 @@ export class PublicTripComponent implements OnInit, OnDestroy {
     }
   }
 
+  // ── Report this agency (signed in) ──
+
+  readonly reportReasons = [
+    { key: 'fake', label: 'Not a real agency' },
+    { key: 'impersonation', label: 'Using another company\'s name' },
+    { key: 'scam', label: 'Scam or asked for money' },
+    { key: 'other', label: 'Something else' },
+  ];
+  reportOpen = false;
+  reporting = false;
+  reported = false;
+  reportError = '';
+
+  async reportAgency(reason: string): Promise<void> {
+    if (this.reporting) return;
+    this.reportError = '';
+    await this.auth.authReady;
+    if (!this.auth.isLoggedIn) {
+      const ref = this.dialog.open(AuthGateModalComponent, {
+        data: { heading: 'Sign in to report this agency' },
+        panelClass: 'auth-gate-dialog',
+        maxWidth: '420px',
+        width: '400px',
+      });
+      const result = await firstValueFrom(ref.afterClosed());
+      if (result?.type !== 'authenticated') return;
+    }
+    this.reporting = true;
+    try {
+      await this.agencies.reportAgency(this.shareId, reason);
+      this.reported = true;
+      this.reportOpen = false;
+    } catch (err) {
+      const e = (err as HttpErrorResponse)?.error;
+      this.reportError = typeof e === 'string' && e.length < 200 ? e : 'Couldn\'t send the report. Please try again.';
+    } finally {
+      this.reporting = false;
+    }
+  }
+
   openMyTrip(): void {
     if (this.myTripId) this.router.navigate(['/trip-planner', this.myTripId]);
   }

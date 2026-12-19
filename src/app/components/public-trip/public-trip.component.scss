@@ -138,6 +138,41 @@
   svg { width: 18px; height: 18px; }
 }
 
+// Report this agency: quiet, under its card
+.pt-report { margin-top: 10px; text-align: center; }
+.pt-report-link, .pt-report-cancel {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 6px 8px;
+  border: 0; background: none;
+  font: inherit; font-size: 0.78rem; font-weight: 500; color: var(--faint);
+  cursor: pointer;
+  &:hover { color: var(--muted); text-decoration: underline; }
+}
+.pt-report-box {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  margin-top: 4px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--frost);
+  strong { font-size: 0.92rem; }
+  > span { font-size: 0.8rem; color: var(--muted); }
+}
+.pt-report-reasons {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+  margin-top: 10px;
+  button {
+    padding: 8px 14px;
+    border: 1px solid var(--slate-pale, #D5DDE3); border-radius: 999px;
+    background: #fff;
+    font: inherit; font-size: 0.82rem; font-weight: 600; color: var(--ink);
+    cursor: pointer;
+    &:hover { border-color: var(--ink); }
+    &:disabled { opacity: 0.6; cursor: default; }
+  }
+}
+.pt-report-error { margin: 6px 0 0; font-size: 0.8rem; color: var(--orange); }
+.pt-report-done { margin: 0; font-size: 0.82rem; color: var(--muted); }
+
 // ── Live updates ──
 .pt-updates {
   display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px;
