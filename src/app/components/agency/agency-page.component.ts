@@ -9,16 +9,64 @@ import { AgencyCard, AgencyForm, AgencyService } from '../../services/agency.ser
 import { StoryActionsService } from '../../services/story-actions.service';
 import { AuthGateModalComponent } from '../auth-gate-modal/auth-gate-modal.component';
 
-type FieldKey = keyof AgencyForm;
-interface Field { key: FieldKey; label: string; icon: string; placeholder: string; max: number; required?: boolean; type?: string; inputmode?: string; autocomplete?: string }
+/** The form as typed: numbers are the 10 digits after a fixed +91. */
+interface Draft {
+  name: string;
+  city: string;
+  phone: string;
+  whatsApp: string;
+  /** WhatsApp on the phone number (on by default for a new agency). */
+  whatsAppSame: boolean;
+  email: string;
+  website: string;
+}
 
-const EMPTY: AgencyForm = { name: '', city: null, phone: null, whatsApp: null, email: null, website: null };
+const ALL_INDIA = 'All of India';
+const STEPS = 3;
+
+/** The 10-digit local number from anything typed or stored ("+91 98765-43210", "098765…"). */
+function localDigits(value: string | null | undefined): string {
+  let d = String(value || '').replace(/\D/g, '');
+  if (d.length > 10 && d.startsWith('91')) d = d.slice(2);
+  if (d.length > 10 && d.startsWith('0')) d = d.replace(/^0+/, '');
+  return d.slice(0, 10);
+}
+const isFull = (d: string) => localDigits(d).length === 10;
+const pretty = (d: string) => { const x = localDigits(d); return x.length > 5 ? `${x.slice(0, 5)} ${x.slice(5)}` : x; };
+
+function draftFrom(a: AgencyCard | null): Draft {
+  const phone = localDigits(a?.phone);
+  const wa = localDigits(a?.whatsApp);
+  const whatsAppSame = !a || (!!wa && wa === phone);
+  return {
+    name: a?.name || '',
+    city: a?.city || '',
+    phone,
+    whatsApp: whatsAppSame ? '' : wa,
+    whatsAppSame,
+    email: a?.email || '',
+    website: a?.website || '',
+  };
+}
+
+function payloadOf(d: Draft): AgencyForm {
+  const wa = d.whatsAppSame ? d.phone : d.whatsApp;
+  return {
+    name: d.name.trim(),
+    city: d.city.trim() || null,
+    phone: isFull(d.phone) ? `+91 ${pretty(d.phone)}` : null,
+    whatsApp: isFull(wa) ? `+91${localDigits(wa)}` : null,
+    email: d.email.trim() || null,
+    website: d.website.trim() || null,
+  };
+}
 
 /**
  * wayraa.com/agency. Signed out or a personal account: the pitch ("Send
- * trips, not PDFs") with Register. Registering (sign in first if needed) or
- * an agency already: the form, with a live card showing how customers will
- * see the agency. Registering ends on "You're an agency now".
+ * trips, not PDFs") with Register. Registering (sign in first if needed):
+ * three steps (name, logo, contact) beside a live card of how customers will
+ * see the agency, ending on "You're an agency now". An agency already: one
+ * form to edit it.
  *
  * The pitch is pre-rendered; everything signed-in happens in the browser.
  */
@@ -39,38 +87,29 @@ export class AgencyPageComponent implements OnInit, OnDestroy {
 
   @ViewChild('formTop') formTop?: ElementRef<HTMLElement>;
 
-  readonly groups: { title: string; note?: string; fields: Field[] }[] = [
-    {
-      title: 'Your agency',
-      fields: [
-        { key: 'name', label: 'Agency name', icon: 'briefcase', placeholder: 'e.g. Himalayan Trails', max: 80, required: true, autocomplete: 'organization' },
-        { key: 'city', label: 'Based in', icon: 'pin', placeholder: 'e.g. Manali, Himachal Pradesh', max: 80, autocomplete: 'address-level2' },
-      ],
-    },
-    {
-      title: 'How customers reach you',
-      note: 'Each one becomes a button on your trips.',
-      fields: [
-        { key: 'whatsApp', label: 'WhatsApp', icon: 'whatsapp', placeholder: '+91 98765 43210', max: 20, inputmode: 'tel', type: 'tel' },
-        { key: 'phone', label: 'Phone', icon: 'phone', placeholder: '+91 98765 43210', max: 30, inputmode: 'tel', type: 'tel', autocomplete: 'tel' },
-        { key: 'email', label: 'Email', icon: 'mail', placeholder: 'hello@agency.com', max: 120, type: 'email', autocomplete: 'email' },
-        { key: 'website', label: 'Website', icon: 'globe', placeholder: 'agency.com', max: 200, inputmode: 'url', autocomplete: 'url' },
-      ],
-    },
+  readonly allIndia = ALL_INDIA;
+  readonly steps = [0, 1, 2];
+  readonly stepCopy = [
+    { title: 'What\'s your agency called?', text: 'This is the name customers see on every trip you send.' },
+    { title: 'Add your logo', text: 'It sits on your trips next to your name. A square logo looks best.' },
+    { title: 'How do customers reach you?', text: 'Each one becomes a button on your trips. Most customers will tap WhatsApp.' },
   ];
 
   /** pitch | form; checking = working out which (signed in?) */
   view: 'pitch' | 'form' = 'pitch';
   checking = false;
   agency: AgencyCard | null = null;
-  form: AgencyForm = { ...EMPTY };
-  focused: FieldKey | null = null;
+  form: Draft = draftFrom(null);
+  step = 0;
+  /** Which way the steps slide: 1 forward, -1 back. */
+  dir = 1;
+  focused: string | null = null;
   saving = false;
   saved = false;
   shake = false;
   logoBusy = false;
   error = '';
-  /** A logo picked before registering: shown at once, uploaded on register. */
+  /** A logo picked while registering: shown at once, uploaded on register. */
   pendingLogo: File | null = null;
   pendingLogoUrl: string | null = null;
   welcome = false;
@@ -102,14 +141,39 @@ export class AgencyPageComponent implements OnInit, OnDestroy {
 
   get registering(): boolean { return !this.agency; }
   get logoUrl(): string | null { return this.registering ? this.pendingLogoUrl : this.agency?.logoUrl || null; }
-  get dirty(): boolean { return !!this.agency && JSON.stringify(this.formFrom(this.agency)) !== JSON.stringify(this.form); }
-  get hasContact(): boolean { return !!(this.filled('whatsApp') || this.filled('phone') || this.filled('email') || this.filled('website')); }
+  get dirty(): boolean { return !!this.agency && JSON.stringify(payloadOf(draftFrom(this.agency))) !== JSON.stringify(payloadOf(this.form)); }
+  get hasContact(): boolean { return ['whatsApp', 'phone', 'email', 'website'].some(k => this.filled(k)); }
   get welcomeLabel(): string { return this.returnTo ? 'Back to my trip' : 'Make your first trip'; }
+  get nextLabel(): string {
+    if (this.step === STEPS - 1) return 'Register my agency';
+    return this.step === 1 && !this.logoUrl ? 'Skip for now' : 'Continue';
+  }
 
-  filled(key: FieldKey): boolean { return !!(this.form[key] || '').trim(); }
+  /** Whether a contact button would show on the card. */
+  filled(kind: string): boolean {
+    const f = this.form;
+    if (kind === 'whatsApp') return isFull(f.whatsAppSame ? f.phone : f.whatsApp);
+    if (kind === 'phone') return isFull(f.phone);
+    if (kind === 'email') return !!f.email.trim();
+    if (kind === 'website') return !!f.website.trim();
+    return false;
+  }
+
+  pretty(d: string): string { return pretty(d); }
+  setNumber(key: 'phone' | 'whatsApp', value: string): void { this.form[key] = localDigits(value); }
 
   initials(name: string | null | undefined): string {
     return String(name || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+  }
+
+  focus(key: string): void { this.focused = key; }
+  blur(key: string): void { if (this.focused === key) this.focused = null; }
+
+  /** Enter in a field: the next one, or the step's button on the last. */
+  enter(next: string | null, event: Event): void {
+    event.preventDefault();
+    if (next) document.getElementById(`agency-${next}`)?.focus();
+    else this.submit();
   }
 
   /** "Register your agency": sign in if needed, then the form. */
@@ -135,56 +199,67 @@ export class AgencyPageComponent implements OnInit, OnDestroy {
 
   private openForm(a: AgencyCard | null): void {
     this.agency = a;
-    this.form = this.formFrom(a);
+    this.form = draftFrom(a);
+    this.step = 0;
     this.view = 'form';
+    this.scrollToForm(!a ? 'name' : null);
+  }
+
+  private scrollToForm(focusKey: string | null): void {
     setTimeout(() => {
       const top = this.formTop?.nativeElement;
-      if (top) window.scrollTo({ top: Math.max(0, top.getBoundingClientRect().top + window.scrollY - 90), behavior: 'smooth' });
-      if (!a) (document.getElementById('agency-name') as HTMLInputElement | null)?.focus({ preventScroll: true });
+      if (top) window.scrollTo({ top: Math.max(0, top.getBoundingClientRect().top + window.scrollY - 100), behavior: 'smooth' });
+      if (focusKey) (document.getElementById(`agency-${focusKey}`) as HTMLInputElement | null)?.focus({ preventScroll: true });
     }, 60);
   }
 
-  private formFrom(a: AgencyCard | null): AgencyForm {
-    return a ? {
-      name: a.name || '',
-      city: a.city || null,
-      phone: a.phone || null,
-      whatsApp: a.whatsApp ? `+${a.whatsApp}` : null,
-      email: a.email || null,
-      website: a.website || null,
-    } : { ...EMPTY };
+  private fail(message: string, focusKey?: string): false {
+    this.error = message;
+    this.shake = false;
+    setTimeout(() => { this.shake = true; }, 10);
+    setTimeout(() => { this.shake = false; }, 500);
+    if (focusKey) document.getElementById(`agency-${focusKey}`)?.focus();
+    return false;
   }
 
-  blurField(key: FieldKey): void {
-    if (this.focused === key) this.focused = null;
+  /** Is this step (or the whole form) good to go? Says what's missing if not. */
+  private check(which: number | 'all'): boolean {
+    const f = this.form;
+    if ((which === 0 || which === 'all') && !f.name.trim()) return this.fail('Add your agency\'s name.', 'name');
+    if (which === 2 || which === 'all') {
+      if (!isFull(f.phone)) return this.fail('Add your 10-digit phone number.', 'phone');
+      if (!f.whatsAppSame && f.whatsApp && !isFull(f.whatsApp)) return this.fail('The WhatsApp number needs 10 digits.', 'whatsApp');
+    }
+    this.error = '';
+    return true;
   }
 
-  nextField(key: FieldKey, event: Event): void {
-    const all = this.groups.flatMap(g => g.fields);
-    const next = all[all.findIndex(f => f.key === key) + 1];
-    if (!next) return; // the last one submits the form
-    event.preventDefault();
-    document.getElementById(`agency-${next.key}`)?.focus();
+  submit(): void {
+    if (!this.registering) { this.save(); return; }
+    if (!this.check(this.step)) return;
+    if (this.step < STEPS - 1) this.goTo(this.step + 1);
+    else this.save();
+  }
+
+  goTo(step: number): void {
+    this.error = '';
+    this.dir = step > this.step ? 1 : -1;
+    this.step = step;
+    this.scrollToForm(step === 0 ? 'name' : step === 2 ? 'phone' : null);
   }
 
   async save(): Promise<void> {
-    if (this.saving) return;
-    if (!this.form.name.trim()) {
-      this.error = 'Add your agency\'s name.';
-      this.bump();
-      document.getElementById('agency-name')?.focus();
-      return;
-    }
+    if (this.saving || !this.check('all')) return;
     const first = this.registering;
     this.saving = true;
     this.error = '';
     try {
-      let a = await this.agencies.save(this.form);
+      let a = await this.agencies.save(payloadOf(this.form));
       if (first && this.pendingLogo) {
         try { a = await this.agencies.uploadLogo(this.pendingLogo); } catch { /* can be added again */ }
       }
       this.agency = a;
-      this.form = this.formFrom(a);
+      this.form = draftFrom(a);
       this.clearPendingLogo();
       if (first) {
         this.welcome = true;
@@ -194,18 +269,10 @@ export class AgencyPageComponent implements OnInit, OnDestroy {
         this.savedTimer = setTimeout(() => { this.saved = false; }, 1800);
       }
     } catch (e) {
-      this.error = this.errorText(e, 'Couldn\'t save. Please try again.');
-      this.bump();
+      this.fail(this.errorText(e, 'Couldn\'t save. Please try again.'));
     } finally {
       this.saving = false;
     }
-  }
-
-  /** The head-shake on the button: "that's not right". */
-  private bump(): void {
-    this.shake = false;
-    setTimeout(() => { this.shake = true; }, 10);
-    setTimeout(() => { this.shake = false; }, 500);
   }
 
   async pickLogo(event: Event): Promise<void> {
@@ -253,7 +320,7 @@ export class AgencyPageComponent implements OnInit, OnDestroy {
     try {
       await this.agencies.remove();
       this.agency = null;
-      this.form = { ...EMPTY };
+      this.form = draftFrom(null);
       this.view = 'pitch';
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch {

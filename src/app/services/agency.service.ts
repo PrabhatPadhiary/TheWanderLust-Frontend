@@ -47,19 +47,28 @@ export class AgencyService {
     return firstValueFrom(this.http.request<T>(method, `${environment.apiUrl}${path}`, { headers, body }));
   }
 
-  // The last one seen, for the signed-in account only, so pages can show the
-  // right card at once and refresh behind it.
-  private mine: AgencyCard | null | undefined;
-  private mineFor: string | null = null;
+  // The last one seen, kept in this browser for the signed-in account, so
+  // pages (Profile) show the right card at once and refresh it behind.
+  private static readonly KEY = 'wayraa_agency_v1';
   private remember(a: AgencyCard | null | undefined): AgencyCard | null {
-    this.mine = a || null;
-    this.mineFor = this.auth.currentUser?.id ?? null;
-    return this.mine;
+    const value = a || null;
+    try {
+      const uid = this.auth.currentUser?.id;
+      if (uid && typeof localStorage !== 'undefined') localStorage.setItem(AgencyService.KEY, JSON.stringify({ uid, value }));
+    } catch { /* storage off: just no head start */ }
+    return value;
   }
 
   /** The agency last loaded: the profile, null (personal) or undefined (not known yet). */
   peekMine(): AgencyCard | null | undefined {
-    return this.mineFor && this.mineFor === (this.auth.currentUser?.id ?? null) ? this.mine : undefined;
+    try {
+      if (typeof localStorage === 'undefined') return undefined;
+      const saved = JSON.parse(localStorage.getItem(AgencyService.KEY) || 'null');
+      const uid = this.auth.currentUser?.id;
+      return saved && uid && saved.uid === uid ? saved.value : undefined;
+    } catch {
+      return undefined;
+    }
   }
 
   /** Your agency profile, or null for a personal account. */

@@ -123,16 +123,19 @@
   <!-- ── Register / edit ── -->
   <section class="ag-editor" *ngIf="view === 'form'" #formTop>
     <header class="ag-editor-head">
-      <span class="ag-eyebrow">{{ registering ? 'Register your agency' : 'Your agency' }}</span>
-      <h1>{{ registering ? 'Let\'s set you up' : (agency?.name || 'Your agency') }}</h1>
-      <p>{{ registering ? 'It takes a minute. You can change any of it later.' : 'These show on every trip you send to customers.' }}</p>
+      <span class="ag-eyebrow">{{ registering ? 'Register your agency · Step ' + (step + 1) + ' of 3' : 'Your agency' }}</span>
+      <div class="ag-progress" *ngIf="registering" aria-hidden="true"><i *ngFor="let s of steps" [class.on]="s <= step"></i></div>
+      <ng-container *ngIf="!registering">
+        <h1>{{ agency?.name || 'Your agency' }}</h1>
+        <p>These show on every trip you send to customers.</p>
+      </ng-container>
     </header>
 
     <div class="ag-editor-grid">
       <aside class="ag-preview">
         <span class="ag-label">How customers see you</span>
-        <ng-container *ngTemplateOutlet="preview; context: { name: form.name, city: form.city, logo: logoUrl, editable: true }"></ng-container>
-        <p class="ag-preview-hint">
+        <ng-container *ngTemplateOutlet="preview; context: { name: form.name, city: form.city, logo: logoUrl, editable: !registering }"></ng-container>
+        <p class="ag-preview-hint" *ngIf="!registering">
           <ng-container *ngIf="!logoUrl">Click the square to add your logo.</ng-container>
           <ng-container *ngIf="logoUrl">
             Click the logo to change it, or <button type="button" class="ag-link" (click)="removeLogo()" [disabled]="logoBusy">remove it</button>.
@@ -140,33 +143,51 @@
         </p>
       </aside>
 
-      <form class="ag-form" (ngSubmit)="save()" novalidate>
-        <fieldset *ngFor="let g of groups" class="ag-group">
-          <legend class="ag-label">{{ g.title }}</legend>
-          <div class="ag-fields">
-            <label *ngFor="let f of g.fields" class="ag-field" [class.on]="focused === f.key" [for]="'agency-' + f.key">
-              <span class="ag-field-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: f.icon }"></ng-container></span>
-              <span class="ag-field-body">
-                <span class="ag-field-label">{{ f.label }}<em *ngIf="f.required">Required</em></span>
-                <input [id]="'agency-' + f.key" [name]="f.key" [(ngModel)]="form[f.key]"
-                       [attr.maxlength]="f.max" [attr.type]="f.type || 'text'" [attr.inputmode]="f.inputmode || null"
-                       [attr.autocomplete]="f.autocomplete || 'off'" [placeholder]="f.placeholder"
-                       (focus)="focused = f.key" (blur)="blurField(f.key)"
-                       (keydown.enter)="nextField(f.key, $event)">
-              </span>
-            </label>
+      <form class="ag-form" (ngSubmit)="submit()" novalidate>
+        <!-- Registering: one step at a time -->
+        <ng-container *ngIf="registering">
+          <div class="ag-step" *ngFor="let s of [step]" [class.from-left]="dir < 0">
+            <h1 class="ag-step-title">{{ stepCopy[s].title }}</h1>
+            <p class="ag-step-text">{{ stepCopy[s].text }}</p>
+            <ng-container *ngIf="s === 0"><ng-container *ngTemplateOutlet="nameFields"></ng-container></ng-container>
+            <div class="ag-logo-step" *ngIf="s === 1">
+              <label class="ag-drop" [class.filled]="logoUrl">
+                <input type="file" accept="image/png,image/jpeg,image/webp" (change)="pickLogo($event)">
+                <img *ngIf="logoUrl" [src]="logoUrl" alt="Your logo">
+                <ng-container *ngIf="!logoUrl">
+                  <span class="ag-drop-icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></span>
+                  <b>Choose a logo</b>
+                  <small>PNG or JPG, up to 5 MB</small>
+                </ng-container>
+              </label>
+              <p class="ag-logo-actions" *ngIf="logoUrl">
+                <label class="ag-link">Choose another<input type="file" accept="image/png,image/jpeg,image/webp" (change)="pickLogo($event)" hidden></label>
+                · <button type="button" class="ag-link ag-link--muted" (click)="removeLogo()">Remove</button>
+              </p>
+            </div>
+            <ng-container *ngIf="s === 2"><ng-container *ngTemplateOutlet="contactFields"></ng-container></ng-container>
           </div>
-          <p class="ag-note" *ngIf="g.note">{{ g.note }}</p>
-        </fieldset>
+        </ng-container>
+
+        <!-- An agency: everything on one form -->
+        <ng-container *ngIf="!registering">
+          <span class="ag-label">Your agency</span>
+          <ng-container *ngTemplateOutlet="nameFields"></ng-container>
+          <span class="ag-label ag-label--gap">How customers reach you</span>
+          <ng-container *ngTemplateOutlet="contactFields"></ng-container>
+        </ng-container>
 
         <p class="ag-error" *ngIf="error" role="alert">{{ error }}</p>
 
-        <button type="submit" class="ag-btn ag-btn--primary ag-save" [class.shake]="shake" [class.saved]="saved"
-                [disabled]="saving || (!registering && !dirty && !saved)">
-          <span *ngIf="saving" class="ag-spin" aria-hidden="true"></span>
-          <ng-container *ngIf="!saving && saved"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'check' }"></ng-container>Saved</ng-container>
-          <ng-container *ngIf="!saving && !saved">{{ registering ? 'Register my agency' : 'Save changes' }}</ng-container>
-        </button>
+        <div class="ag-actions">
+          <button type="button" class="ag-btn ag-btn--quiet" *ngIf="registering && step > 0" (click)="goTo(step - 1)">Back</button>
+          <button type="submit" class="ag-btn ag-btn--primary ag-save" [class.shake]="shake" [class.saved]="saved"
+                  [disabled]="saving || (!registering && !dirty && !saved)">
+            <span *ngIf="saving" class="ag-spin" aria-hidden="true"></span>
+            <ng-container *ngIf="!saving && saved"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'check' }"></ng-container>Saved</ng-container>
+            <ng-container *ngIf="!saving && !saved">{{ registering ? nextLabel : 'Save changes' }}</ng-container>
+          </button>
+        </div>
 
         <button type="button" class="ag-switch-back" *ngIf="!registering" (click)="switchBack()" [disabled]="saving">
           Switch back to a personal account
@@ -174,6 +195,86 @@
       </form>
     </div>
   </section>
+
+  <!-- Name and where they're based -->
+  <ng-template #nameFields>
+    <div class="ag-fields">
+      <label class="ag-field" [class.on]="focused === 'name'" for="agency-name">
+        <span class="ag-field-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'briefcase' }"></ng-container></span>
+        <span class="ag-field-body">
+          <span class="ag-field-label">Agency name<em *ngIf="!registering">Required</em></span>
+          <input id="agency-name" name="name" [(ngModel)]="form.name" maxlength="80" autocomplete="organization"
+                 placeholder="e.g. Himalayan Trails" (focus)="focus('name')" (blur)="blur('name')" (keydown.enter)="enter('city', $event)">
+        </span>
+      </label>
+      <label class="ag-field" [class.on]="focused === 'city'" for="agency-city">
+        <span class="ag-field-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'pin' }"></ng-container></span>
+        <span class="ag-field-body">
+          <span class="ag-field-label">Based in<em>Optional</em></span>
+          <input id="agency-city" name="city" [(ngModel)]="form.city" maxlength="80" autocomplete="address-level2"
+                 placeholder="A city, a state, or all of India" (focus)="focus('city')" (blur)="blur('city')"
+                 (keydown.enter)="enter(registering ? null : 'phone', $event)">
+          <button type="button" class="ag-suggest" *ngIf="form.city.trim() !== allIndia" (click)="form.city = allIndia">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>
+            {{ allIndia }}
+          </button>
+        </span>
+      </label>
+    </div>
+  </ng-template>
+
+  <!-- Phone (+91), WhatsApp on it or another number, email and website -->
+  <ng-template #contactFields>
+    <div class="ag-fields">
+      <label class="ag-field" [class.on]="focused === 'phone'" for="agency-phone">
+        <span class="ag-field-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'phone' }"></ng-container></span>
+        <span class="ag-field-body">
+          <span class="ag-field-label">Phone<em>Required</em></span>
+          <span class="ag-input-row">
+            <span class="ag-prefix">+91</span>
+            <input id="agency-phone" name="phone" [ngModel]="pretty(form.phone)" (ngModelChange)="setNumber('phone', $event)"
+                   maxlength="11" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210"
+                   (focus)="focus('phone')" (blur)="blur('phone')" (keydown.enter)="enter(form.whatsAppSame ? 'email' : 'whatsApp', $event)">
+          </span>
+        </span>
+      </label>
+      <label class="ag-field ag-field--switch" for="agency-wa-same">
+        <span class="ag-field-icon ag-field-icon--wa"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'whatsapp' }"></ng-container></span>
+        <span class="ag-switch-text">WhatsApp on this number</span>
+        <input id="agency-wa-same" name="whatsAppSame" type="checkbox" role="switch" class="ag-switch" [(ngModel)]="form.whatsAppSame">
+      </label>
+      <label class="ag-field ag-field--reveal" *ngIf="!form.whatsAppSame" [class.on]="focused === 'whatsApp'" for="agency-whatsApp">
+        <span class="ag-field-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'whatsapp' }"></ng-container></span>
+        <span class="ag-field-body">
+          <span class="ag-field-label">WhatsApp number<em>Optional</em></span>
+          <span class="ag-input-row">
+            <span class="ag-prefix">+91</span>
+            <input id="agency-whatsApp" name="whatsApp" [ngModel]="pretty(form.whatsApp)" (ngModelChange)="setNumber('whatsApp', $event)"
+                   maxlength="11" type="tel" inputmode="numeric" placeholder="98765 43210"
+                   (focus)="focus('whatsApp')" (blur)="blur('whatsApp')" (keydown.enter)="enter('email', $event)">
+          </span>
+        </span>
+      </label>
+    </div>
+    <div class="ag-fields ag-fields--gap">
+      <label class="ag-field" [class.on]="focused === 'email'" for="agency-email">
+        <span class="ag-field-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'mail' }"></ng-container></span>
+        <span class="ag-field-body">
+          <span class="ag-field-label">Email<em>Optional</em></span>
+          <input id="agency-email" name="email" [(ngModel)]="form.email" maxlength="120" type="email" autocomplete="email"
+                 placeholder="hello@agency.com" (focus)="focus('email')" (blur)="blur('email')" (keydown.enter)="enter('website', $event)">
+        </span>
+      </label>
+      <label class="ag-field" [class.on]="focused === 'website'" for="agency-website">
+        <span class="ag-field-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'globe' }"></ng-container></span>
+        <span class="ag-field-body">
+          <span class="ag-field-label">Website<em>Optional</em></span>
+          <input id="agency-website" name="website" [(ngModel)]="form.website" maxlength="200" inputmode="url" autocomplete="url"
+                 placeholder="agency.com" (focus)="focus('website')" (blur)="blur('website')" (keydown.enter)="enter(null, $event)">
+        </span>
+      </label>
+    </div>
+  </ng-template>
 </main>
 
 <!-- ── You're an agency now ── -->
