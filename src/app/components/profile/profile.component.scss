@@ -158,3 +158,6 @@
 @media (prefers-reduced-motion: reduce) {
   .agency-invite, .agency-mine { transition: none; &:hover, &:active { transform: none; } }
 }
+
+.agency-mine strong { display: inline-flex; align-items: center; gap: 5px; }
+.agency-mine .verified { flex-shrink: 0; color: #3E8E63; }

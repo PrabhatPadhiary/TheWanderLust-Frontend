@@ -313,36 +313,36 @@
 }
 
 // The agency card (preview and welcome)
-// A business card: a slate band on top, the logo over its edge
+// Minimal: white, a hairline, the logo and name, then the contact actions
 .ag-card {
-  overflow: hidden;
-  border-radius: var(--radius-lg);
+  padding: 20px;
+  border-radius: 22px;
   background: var(--white);
-  box-shadow: var(--shadow-md);
+  border: 1px solid #E3E9ED;
 }
-.ag-card-band {
-  position: relative;
-  height: 72px;
-  padding: 14px 20px 0;
-  display: flex; justify-content: flex-end;
-  overflow: hidden;
-  background:
-    radial-gradient(circle at 88% -30%, transparent 46px, rgba(255, 255, 255, 0.05) 47px, rgba(255, 255, 255, 0.05) 64px, transparent 65px),
-    radial-gradient(circle at 66% 120%, transparent 26px, rgba(217, 72, 28, 0.2) 27px, rgba(217, 72, 28, 0.2) 38px, transparent 39px),
-    linear-gradient(135deg, var(--slate-dark), var(--slate));
-  .ag-kicker { color: rgba(255, 255, 255, 0.75) !important; }
+.ag-card-row { display: flex; align-items: center; gap: 14px; }
+.ag-card-line { margin: 18px 0; border: 0; border-top: 1px solid #E3E9ED; }
+.ag-actions-row { display: flex; }
+.ag-act {
+  flex: 1;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  font-size: 0.75rem; font-weight: 500; color: var(--muted);
+  animation: ag-chip-in 0.28s var(--ease-out) both;
+  i {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 42px; height: 42px; border-radius: 50%;
+    background: var(--frost); color: var(--ink);
+    &.wa { background: #1FA855; color: #fff; }
+  }
 }
-.ag-card-body { padding: 0 20px 20px; display: flex; flex-direction: column; align-items: flex-start; }
-.ag-card-body .ag-logo { margin-top: -34px; box-shadow: 0 0 0 3px #fff; }
-.ag-card-name { margin-top: 10px; font-size: 1.25rem; line-height: 1.3; overflow-wrap: anywhere; &.placeholder { color: #B5C0C9; } }
-.ag-card-city { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 0.88rem; color: var(--muted); svg { width: 14px; height: 14px; color: var(--orange); } }
-.ag-card-body .ag-chips { align-self: stretch; }
+.ag-no-actions { margin: 0; text-align: center; font-size: 0.8rem; color: #A6B1BA; }
+.ag-logo { margin-top: -34px; box-shadow: 0 0 0 3px #fff; }
 .ag-logo {
   position: relative;
   flex-shrink: 0;
   display: inline-flex; align-items: center; justify-content: center;
-  width: 64px; height: 64px;
-  border-radius: 18px;
+  width: 54px; height: 54px;
+  border-radius: 15px;
   background: var(--slate-dark);
   color: #fff;
   font-size: 1.25rem; font-weight: 700;
@@ -373,9 +373,9 @@
 .ag-card-text {
   flex: 1; min-width: 0;
   display: flex; flex-direction: column;
-  strong { font-size: 1.2rem; line-height: 1.3; overflow-wrap: anywhere; transition: color var(--dur-fast) ease; }
+  strong { font-size: 1.08rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
   strong.placeholder { color: #B5C0C9; }
-  > span:last-child:not(.ag-kicker) { font-size: 0.88rem; color: var(--muted); }
+  span { margin-top: 2px; font-size: 0.82rem; color: var(--faint); }
 }
 .ag-kicker { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--faint); }
 .ag-chips {

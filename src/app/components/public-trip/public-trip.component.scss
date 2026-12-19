@@ -87,7 +87,7 @@
   flex-shrink: 0;
   display: inline-flex; align-items: center; justify-content: center;
   width: 52px; height: 52px;
-  border-radius: 14px;
+  border-radius: 15px;
   overflow: hidden;
   background: var(--slate); color: #fff;
   font-weight: 700; font-size: 1rem;
@@ -96,36 +96,44 @@
 
   &--sm { width: 28px; height: 28px; border-radius: 50%; font-size: 0.7rem; }
 }
-// A business card: a slate band on top, the logo over its edge
+// The agency, minimal: white, a hairline, logo and name, then its contact actions
 .pt-agency {
   margin-top: 22px;
-  overflow: hidden;
-  border-radius: var(--radius-lg);
+  padding: 18px;
+  border-radius: 22px;
   background: var(--white);
-  box-shadow: var(--shadow-sm);
+  border: 1px solid #E3E9ED;
 }
-.pt-agency-band {
-  height: 64px;
-  padding: 13px 16px 0;
-  display: flex; justify-content: flex-end;
-  background:
-    radial-gradient(circle at 88% -30%, transparent 46px, rgba(255, 255, 255, 0.05) 47px, rgba(255, 255, 255, 0.05) 64px, transparent 65px),
-    radial-gradient(circle at 66% 120%, transparent 26px, rgba(217, 72, 28, 0.2) 27px, rgba(217, 72, 28, 0.2) 38px, transparent 39px),
-    linear-gradient(135deg, var(--slate-dark), var(--slate));
-}
-.pt-agency-body {
-  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 14px;
-  padding: 0 16px 16px;
-  > .pt-agency-logo { margin-top: -30px; box-shadow: 0 0 0 3px #fff; }
-}
+.pt-agency-row { display: flex; align-items: center; gap: 14px; }
 .pt-agency-text {
-  flex: 1 1 160px; min-width: 0;
+  flex: 1; min-width: 0;
   display: flex; flex-direction: column;
-  strong { font-size: 1.1rem; overflow-wrap: anywhere; }
+  strong { display: inline-flex; align-items: center; gap: 5px; font-size: 1.05rem; font-weight: 600; overflow-wrap: anywhere; }
+  span { margin-top: 2px; font-size: 0.82rem; color: var(--faint); }
 }
-.pt-agency-city { display: inline-flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--muted); svg { color: var(--orange); } }
-.pt-agency-kicker { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.75); }
-.pt-agency-actions { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+.pt-verified { flex-shrink: 0; color: var(--success); }
+.pt-agency-actions {
+  display: flex;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #E3E9ED;
+}
+.pt-act {
+  flex: 1;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  font-size: 0.75rem; font-weight: 500; color: var(--muted);
+  text-decoration: none;
+  i {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; border-radius: 50%;
+    background: var(--frost); color: var(--ink);
+    transition: background-color 0.18s ease, transform 0.18s ease;
+    &.wa { background: #1FA855; color: #fff; }
+  }
+  &:hover i { background: var(--frost-deep); &.wa { background: #18924A; } }
+  &:active i { transform: scale(0.94); }
+  &:focus-visible { outline: none; i { outline: 3px solid rgba(201, 67, 26, 0.35); outline-offset: 2px; } }
+}
 .pt-chip {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 9px 14px;

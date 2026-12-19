@@ -14,6 +14,8 @@ export interface AgencyCard {
   email: string | null;
   website: string | null;
   city: string | null;
+  /** Wayraa checked this agency: its trips show a tick. */
+  verified?: boolean;
 }
 
 export type AgencyForm = Pick<AgencyCard, 'name' | 'phone' | 'whatsApp' | 'email' | 'website' | 'city'>;
