@@ -31,18 +31,18 @@
         </ng-container>
       </label>
       <div class="ag-card-text">
+        <span class="ag-kicker">Your travel agency</span>
         <strong [class.placeholder]="!name?.trim()">{{ name?.trim() || 'Your agency name' }}</strong>
-        <span>Travel agency<ng-container *ngIf="city?.trim()"> · {{ city.trim() }}</ng-container></span>
+        <span *ngIf="city?.trim()">{{ city.trim() }}</span>
       </div>
     </div>
-    <hr class="ag-card-line">
-    <div class="ag-actions-row" *ngIf="hasContact">
-      <span class="ag-act" *ngIf="filled('whatsApp')"><i class="wa"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'whatsapp' }"></ng-container></i>WhatsApp</span>
-      <span class="ag-act" *ngIf="filled('phone')"><i><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'phone' }"></ng-container></i>Call</span>
-      <span class="ag-act" *ngIf="filled('email')"><i><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'mail' }"></ng-container></i>Email</span>
-      <span class="ag-act" *ngIf="filled('website')"><i><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'globe' }"></ng-container></i>Website</span>
+    <div class="ag-chips">
+      <span class="ag-chip ag-chip--wa" *ngIf="filled('whatsApp')"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'whatsapp' }"></ng-container>WhatsApp</span>
+      <span class="ag-chip" *ngIf="filled('phone')"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'phone' }"></ng-container>Call</span>
+      <span class="ag-chip" *ngIf="filled('email')"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'mail' }"></ng-container>Email</span>
+      <span class="ag-chip" *ngIf="filled('website')"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'globe' }"></ng-container>Website</span>
+      <span class="ag-chip ag-chip--empty" *ngIf="!hasContact">Your contact buttons show here</span>
     </div>
-    <p class="ag-no-actions" *ngIf="!hasContact">Your contact buttons show here</p>
   </div>
 </ng-template>
 
