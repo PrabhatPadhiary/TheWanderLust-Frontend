@@ -234,7 +234,7 @@
           <span class="ag-input-row">
             <span class="ag-prefix">+91</span>
             <input id="agency-phone" name="phone" [ngModel]="pretty(form.phone)" (ngModelChange)="setNumber('phone', $event)"
-                   maxlength="11" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210"
+                   maxlength="11" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="10-digit mobile number"
                    (focus)="focus('phone')" (blur)="blur('phone')" (keydown.enter)="enter(form.whatsAppSame ? 'email' : 'whatsApp', $event)">
           </span>
         </span>
@@ -251,7 +251,7 @@
           <span class="ag-input-row">
             <span class="ag-prefix">+91</span>
             <input id="agency-whatsApp" name="whatsApp" [ngModel]="pretty(form.whatsApp)" (ngModelChange)="setNumber('whatsApp', $event)"
-                   maxlength="11" type="tel" inputmode="numeric" placeholder="98765 43210"
+                   maxlength="11" type="tel" inputmode="numeric" placeholder="10-digit mobile number"
                    (focus)="focus('whatsApp')" (blur)="blur('whatsApp')" (keydown.enter)="enter('email', $event)">
           </span>
         </span>
