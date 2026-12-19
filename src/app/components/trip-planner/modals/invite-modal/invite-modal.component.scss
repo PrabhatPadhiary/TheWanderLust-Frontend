@@ -298,3 +298,25 @@
   border-top: 1px solid var(--slate-pale, #DCE3E8);
 }
 .invite-colleague { margin: 0 0 10px; font-size: 0.88rem; font-weight: 600; color: var(--ink, #1C2833); }
+
+// "Sending this to customers? Register as an agency"
+.agency-nudge {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%;
+  margin-top: 14px;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: #F6F8F9;
+  font: 400 0.86rem 'Poppins', sans-serif;
+  color: #4F6070;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+  svg { flex-shrink: 0; color: #A8360F; }
+  span:not(.chev) { flex: 1; }
+  b { font-weight: 600; color: #A8360F; }
+  .chev { font-size: 1.2rem; color: #7F8D99; }
+  &:hover { background: #EEF2F4; }
+  &:focus-visible { outline: 3px solid rgba(201, 67, 26, 0.35); outline-offset: 2px; }
+}

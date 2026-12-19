@@ -47,27 +47,43 @@ export class AgencyService {
     return firstValueFrom(this.http.request<T>(method, `${environment.apiUrl}${path}`, { headers, body }));
   }
 
+  // The last one seen, for the signed-in account only, so pages can show the
+  // right card at once and refresh behind it.
+  private mine: AgencyCard | null | undefined;
+  private mineFor: string | null = null;
+  private remember(a: AgencyCard | null | undefined): AgencyCard | null {
+    this.mine = a || null;
+    this.mineFor = this.auth.currentUser?.id ?? null;
+    return this.mine;
+  }
+
+  /** The agency last loaded: the profile, null (personal) or undefined (not known yet). */
+  peekMine(): AgencyCard | null | undefined {
+    return this.mineFor && this.mineFor === (this.auth.currentUser?.id ?? null) ? this.mine : undefined;
+  }
+
   /** Your agency profile, or null for a personal account. */
   async getMine(): Promise<AgencyCard | null> {
-    return (await this.call<{ agency: AgencyCard | null }>('GET', '/users/me/agency'))?.agency || null;
+    return this.remember((await this.call<{ agency: AgencyCard | null }>('GET', '/users/me/agency'))?.agency);
   }
 
   async save(form: AgencyForm): Promise<AgencyCard | null> {
-    return (await this.call<{ agency: AgencyCard | null }>('PUT', '/users/me/agency', form))?.agency || null;
+    return this.remember((await this.call<{ agency: AgencyCard | null }>('PUT', '/users/me/agency', form))?.agency);
   }
 
   async remove(): Promise<void> {
     await this.call('DELETE', '/users/me/agency');
+    this.remember(null);
   }
 
   async uploadLogo(file: File): Promise<AgencyCard | null> {
     const body = new FormData();
     body.append('file', file);
-    return (await this.call<{ agency: AgencyCard | null }>('POST', '/users/me/agency/logo', body))?.agency || null;
+    return this.remember((await this.call<{ agency: AgencyCard | null }>('POST', '/users/me/agency/logo', body))?.agency);
   }
 
   async removeLogo(): Promise<AgencyCard | null> {
-    return (await this.call<{ agency: AgencyCard | null }>('DELETE', '/users/me/agency/logo'))?.agency || null;
+    return this.remember((await this.call<{ agency: AgencyCard | null }>('DELETE', '/users/me/agency/logo'))?.agency);
   }
 
   /** Make a trip an agency trip (turns its public link on) or a normal one. Owner only. */

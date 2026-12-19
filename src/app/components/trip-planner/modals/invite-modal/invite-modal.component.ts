@@ -3,6 +3,8 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { TripExtrasService, ShareLinks, messageFrom } from '../../../../services/trip-extras.service';
 import { StoryActionsService } from '../../../../services/story-actions.service';
+import { AgencyService } from '../../../../services/agency.service';
+import { Router } from '@angular/router';
 
 export interface InviteModalData {
   tripId: string;
@@ -40,7 +42,17 @@ export class InviteModalComponent implements OnInit {
     private extras: TripExtrasService,
     private actions: StoryActionsService,
     private sanitizer: DomSanitizer,
+    private agencies: AgencyService,
+    private router: Router,
   ) {}
+
+  /** The owner of a personal trip with a personal account: "Register as an agency". */
+  showAgencyNudge = false;
+
+  registerAgency(): void {
+    this.dialogRef.close();
+    this.router.navigate(['/agency'], { queryParams: { start: 1, returnTo: this.router.url } });
+  }
 
   // ── The plan as a web page (public link): anyone with it can view, no sign-in ──
 
@@ -119,6 +131,10 @@ export class InviteModalComponent implements OnInit {
   ngOnInit(): void {
     // Agency trips: colleagues join as editors (customers use the web page link).
     if (this.data.isAgencyTrip) this.selectedRole = 'member';
+    if (this.data.isOwner && !this.data.isAgencyTrip) {
+      this.showAgencyNudge = this.agencies.peekMine() === null;
+      this.agencies.getMine().then(a => { this.showAgencyNudge = a === null; }).catch(() => {});
+    }
     this.loadPublicLink();
     this.extras.getShareLinks(this.data.tripId)
       .then(l => { this.links = l; this.drawQr(); })

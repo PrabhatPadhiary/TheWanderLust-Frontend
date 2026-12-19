@@ -24,6 +24,7 @@ const routes: Routes = [
   { path: 'v2', component: LandingPageV2Component, data: { seo: { title: 'Wayraa · Plan trips together, all in one app', path: '/' } } },
   { path: 'destination/:placeId', component: DestinationComponent, data: { seo: { title: 'Explore destinations · Wayraa', description: 'Where to stay, where to eat and things to do, with real ratings and photos, all on one map.' } } },
   // A trip's public link: anyone with it sees the plan, no sign-in (served via the API for link previews).
+  { path: 'agency', loadChildren: () => import('./components/agency/agency.module').then(m => m.AgencyModule) },
   { path: 't', loadChildren: () => import('./components/public-trip/public-trip.module').then(m => m.PublicTripModule) },
   // Loaded on demand: the biggest part of the site, only needed on a trip.
   { path: 'trip-planner', loadChildren: () => import('./components/trip-planner/trip-planner.module').then(m => m.TripPlannerModule) },

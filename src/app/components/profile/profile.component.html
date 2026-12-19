@@ -94,6 +94,38 @@
         </div>
       </section>
 
+      <!-- Travel agency: register (anyone), or your agency once you have one -->
+      <section class="pp-section" *ngIf="agency !== undefined">
+        <a class="agency-invite" *ngIf="!agency" routerLink="/agency" [queryParams]="{ start: 1 }">
+          <span class="agency-art" aria-hidden="true">
+            <span class="sheet sheet--back"></span>
+            <span class="sheet sheet--front"><i></i><i class="short"></i><b></b></span>
+            <span class="badge">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>
+            </span>
+          </span>
+          <span class="agency-text">
+            <strong>Run a travel agency?</strong>
+            <span>Send customers a trip link instead of a PDF, with your logo on it.</span>
+          </span>
+          <span class="agency-arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </span>
+        </a>
+        <a class="agency-mine" *ngIf="agency" routerLink="/agency" [attr.aria-label]="'Your agency, ' + agency.name + '. Edit'">
+          <span class="agency-logo">
+            <img *ngIf="agency.logoUrl" [src]="agency.logoUrl" alt="">
+            <ng-container *ngIf="!agency.logoUrl">{{ agencyInitials(agency.name) }}</ng-container>
+          </span>
+          <span class="agency-text">
+            <small>Your agency</small>
+            <strong>{{ agency.name }}</strong>
+            <span>{{ agency.city ? agency.city + ' · ' : '' }}On every trip you send</span>
+          </span>
+          <span class="chev" aria-hidden="true">›</span>
+        </a>
+      </section>
+
       <!-- Your journey -->
       <section class="pp-section" #journey *ngIf="rank">
         <h2 class="pp-h">Your journey</h2>

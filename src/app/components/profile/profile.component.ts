@@ -11,6 +11,7 @@ import { StoryActionsService } from '../../services/story-actions.service';
 import { Rank, rankFromProfile } from '../../utils/ranks';
 import { StoryPlace, placesOf, storyPlaces, vibeIcon, vibeLabel } from '../../utils/traveller';
 import { RankSheetComponent } from '../people/rank-sheet.component';
+import { AgencyCard, AgencyService } from '../../services/agency.service';
 
 const PROFILE_STORIES = 6;
 
@@ -37,6 +38,7 @@ export class ProfileComponent implements OnInit {
   private toastr = inject(ToastrService);
   private dialog = inject(MatDialog);
   private navHistory = inject(NavHistoryService);
+  private agencies = inject(AgencyService);
 
   @ViewChild('photoInput') photoInput?: ElementRef<HTMLInputElement>;
   @ViewChild('coverInput') coverInput?: ElementRef<HTMLInputElement>;
@@ -45,6 +47,8 @@ export class ProfileComponent implements OnInit {
   me: MyProfile | null = null;
   rank: Rank | null = null;
   nextTrip: TripResponse | null = null;
+  /** Your travel agency: the profile, null (personal) or undefined (not known yet). */
+  agency: AgencyCard | null | undefined = undefined;
   stories: StoryCard[] = [];
   places: StoryPlace[] = [];
   vibes: string[] = [];
@@ -65,6 +69,10 @@ export class ProfileComponent implements OnInit {
 
   back(): void { this.navHistory.back('/'); }
 
+  agencyInitials(name: string): string {
+    return String(name || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+  }
+
   async ngOnInit(): Promise<void> {
     await this.auth.authReady;
     if (!this.auth.isLoggedIn) {
@@ -77,6 +85,8 @@ export class ProfileComponent implements OnInit {
   load(): void {
     this.loading = !this.me;
     this.error = '';
+    if (this.agency === undefined) this.agency = this.agencies.peekMine();
+    this.agencies.getMine().then(a => { this.agency = a; }).catch(() => {});
     this.account.getMe().subscribe({
       next: (me) => {
         this.me = me;
