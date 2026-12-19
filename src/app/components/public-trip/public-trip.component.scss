@@ -96,22 +96,36 @@
 
   &--sm { width: 28px; height: 28px; border-radius: 50%; font-size: 0.7rem; }
 }
+// A business card: a slate band on top, the logo over its edge
 .pt-agency {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px;
   margin-top: 22px;
-  padding: 16px;
+  overflow: hidden;
   border-radius: var(--radius-lg);
   background: var(--white);
   box-shadow: var(--shadow-sm);
 }
+.pt-agency-band {
+  height: 64px;
+  padding: 13px 16px 0;
+  display: flex; justify-content: flex-end;
+  background:
+    radial-gradient(circle at 88% -30%, transparent 46px, rgba(255, 255, 255, 0.05) 47px, rgba(255, 255, 255, 0.05) 64px, transparent 65px),
+    radial-gradient(circle at 66% 120%, transparent 26px, rgba(217, 72, 28, 0.2) 27px, rgba(217, 72, 28, 0.2) 38px, transparent 39px),
+    linear-gradient(135deg, var(--slate-dark), var(--slate));
+}
+.pt-agency-body {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 14px;
+  padding: 0 16px 16px;
+  > .pt-agency-logo { margin-top: -30px; box-shadow: 0 0 0 3px #fff; }
+}
 .pt-agency-text {
   flex: 1 1 160px; min-width: 0;
   display: flex; flex-direction: column;
-  strong { font-size: 1rem; overflow-wrap: anywhere; }
-  span { font-size: 0.82rem; color: var(--muted); }
+  strong { font-size: 1.1rem; overflow-wrap: anywhere; }
 }
-.pt-agency-kicker { font-size: 0.68rem !important; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint) !important; }
-.pt-agency-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.pt-agency-city { display: inline-flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--muted); svg { color: var(--orange); } }
+.pt-agency-kicker { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.75); }
+.pt-agency-actions { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; }
 .pt-chip {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 9px 14px;

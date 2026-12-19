@@ -313,13 +313,30 @@
 }
 
 // The agency card (preview and welcome)
+// A business card: a slate band on top, the logo over its edge
 .ag-card {
-  padding: 20px;
+  overflow: hidden;
   border-radius: var(--radius-lg);
   background: var(--white);
   box-shadow: var(--shadow-md);
 }
-.ag-card-row { display: flex; align-items: center; gap: 14px; }
+.ag-card-band {
+  position: relative;
+  height: 72px;
+  padding: 14px 20px 0;
+  display: flex; justify-content: flex-end;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 88% -30%, transparent 46px, rgba(255, 255, 255, 0.05) 47px, rgba(255, 255, 255, 0.05) 64px, transparent 65px),
+    radial-gradient(circle at 66% 120%, transparent 26px, rgba(217, 72, 28, 0.2) 27px, rgba(217, 72, 28, 0.2) 38px, transparent 39px),
+    linear-gradient(135deg, var(--slate-dark), var(--slate));
+  .ag-kicker { color: rgba(255, 255, 255, 0.75) !important; }
+}
+.ag-card-body { padding: 0 20px 20px; display: flex; flex-direction: column; align-items: flex-start; }
+.ag-card-body .ag-logo { margin-top: -34px; box-shadow: 0 0 0 3px #fff; }
+.ag-card-name { margin-top: 10px; font-size: 1.25rem; line-height: 1.3; overflow-wrap: anywhere; &.placeholder { color: #B5C0C9; } }
+.ag-card-city { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 0.88rem; color: var(--muted); svg { width: 14px; height: 14px; color: var(--orange); } }
+.ag-card-body .ag-chips { align-self: stretch; }
 .ag-logo {
   position: relative;
   flex-shrink: 0;

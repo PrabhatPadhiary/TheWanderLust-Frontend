@@ -19,7 +19,8 @@
 <!-- The agency as customers see it on a trip: live from the form -->
 <ng-template #preview let-name="name" let-city="city" let-logo="logo" let-editable="editable">
   <div class="ag-card">
-    <div class="ag-card-row">
+    <div class="ag-card-band"><span class="ag-kicker">Your travel agency</span></div>
+    <div class="ag-card-body">
       <label class="ag-logo" [class.ag-logo--edit]="editable" [class.busy]="logoBusy"
              [attr.aria-label]="editable ? (logo ? 'Change your logo' : 'Add your logo') : null">
         <img *ngIf="logo" [src]="logo" alt="">
@@ -30,18 +31,15 @@
           <span class="ag-logo-badge"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'camera' }"></ng-container></span>
         </ng-container>
       </label>
-      <div class="ag-card-text">
-        <span class="ag-kicker">Your travel agency</span>
-        <strong [class.placeholder]="!name?.trim()">{{ name?.trim() || 'Your agency name' }}</strong>
-        <span *ngIf="city?.trim()">{{ city.trim() }}</span>
-      </div>
-    </div>
+      <strong class="ag-card-name" [class.placeholder]="!name?.trim()">{{ name?.trim() || 'Your agency name' }}</strong>
+      <span class="ag-card-city" *ngIf="city?.trim()"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'pin' }"></ng-container>{{ city.trim() }}</span>
     <div class="ag-chips">
       <span class="ag-chip ag-chip--wa" *ngIf="filled('whatsApp')"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'whatsapp' }"></ng-container>WhatsApp</span>
       <span class="ag-chip" *ngIf="filled('phone')"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'phone' }"></ng-container>Call</span>
       <span class="ag-chip" *ngIf="filled('email')"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'mail' }"></ng-container>Email</span>
       <span class="ag-chip" *ngIf="filled('website')"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'globe' }"></ng-container>Website</span>
       <span class="ag-chip ag-chip--empty" *ngIf="!hasContact">Your contact buttons show here</span>
+    </div>
     </div>
   </div>
 </ng-template>

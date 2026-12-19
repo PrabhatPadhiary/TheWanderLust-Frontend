@@ -64,14 +64,17 @@
 
       <!-- The agency: who to call -->
       <section class="pt-agency" *ngIf="t.agency as a">
+        <div class="pt-agency-band"><span class="pt-agency-kicker">Your travel agency</span></div>
+        <div class="pt-agency-body">
         <span class="pt-agency-logo">
           <img *ngIf="a.logoUrl && !logoFailed" [src]="a.logoUrl" alt="" (error)="logoFailed = true">
           <ng-container *ngIf="!a.logoUrl || logoFailed">{{ agencyInitials }}</ng-container>
         </span>
         <div class="pt-agency-text">
-          <span class="pt-agency-kicker">Your travel agency</span>
           <strong>{{ a.name }}</strong>
-          <span *ngIf="a.city">{{ a.city }}</span>
+          <span *ngIf="a.city" class="pt-agency-city">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.3 7 13 7 13s7-7.7 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>{{ a.city }}
+          </span>
         </div>
         <div class="pt-agency-actions">
           <a class="pt-chip pt-chip--wa" *ngIf="contacts.whatsApp" [href]="contacts.whatsApp" target="_blank" rel="noopener">
@@ -83,6 +86,7 @@
             Call
           </a>
           <a class="pt-chip" *ngIf="contacts.email" [href]="contacts.email">Email</a>
+        </div>
         </div>
       </section>
 
