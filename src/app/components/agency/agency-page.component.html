@@ -205,20 +205,21 @@
         <span class="ag-field-body">
           <span class="ag-field-label">Agency name<em *ngIf="!registering">Required</em></span>
           <input id="agency-name" name="name" [(ngModel)]="form.name" maxlength="80" autocomplete="organization"
-                 placeholder="e.g. Himalayan Trails" (focus)="focus('name')" (blur)="blur('name')" (keydown.enter)="enter('city', $event)">
+                 placeholder="e.g. Himalayan Trails" (focus)="focus('name')" (blur)="blur('name')" (keydown.enter)="enter(registering ? null : 'phone', $event)">
         </span>
       </label>
       <label class="ag-field" [class.on]="focused === 'city'" for="agency-city">
         <span class="ag-field-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'pin' }"></ng-container></span>
         <span class="ag-field-body">
           <span class="ag-field-label">Based in<em>Optional</em></span>
-          <input id="agency-city" name="city" [(ngModel)]="form.city" maxlength="80" autocomplete="address-level2"
-                 placeholder="A city, a state, or all of India" (focus)="focus('city')" (blur)="blur('city')"
-                 (keydown.enter)="enter(registering ? null : 'phone', $event)">
-          <button type="button" class="ag-suggest" *ngIf="form.city.trim() !== allIndia" (click)="form.city = allIndia">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>
-            {{ allIndia }}
-          </button>
+          <select id="agency-city" name="city" class="ag-select" [class.empty]="!form.city" [(ngModel)]="form.city"
+                  (focus)="focus('city')" (blur)="blur('city')">
+            <option value="">All of India, or a state</option>
+            <option [value]="allIndia">{{ allIndia }}</option>
+            <optgroup label="States"><option *ngFor="let r of states" [value]="r">{{ r }}</option></optgroup>
+            <optgroup label="Union territories"><option *ngFor="let r of uts" [value]="r">{{ r }}</option></optgroup>
+            <option *ngIf="form.city && !knownRegion" [value]="form.city">{{ form.city }}</option>
+          </select>
         </span>
       </label>
     </div>

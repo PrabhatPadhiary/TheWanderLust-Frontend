@@ -22,6 +22,16 @@ interface Draft {
 }
 
 const ALL_INDIA = 'All of India';
+const INDIA_STATES = [
+  'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat', 'Haryana',
+  'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur',
+  'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana',
+  'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal',
+];
+const INDIA_UTS = [
+  'Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi',
+  'Jammu and Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry',
+];
 const STEPS = 4;
 
 /** The 10-digit local number from anything typed or stored ("+91 98765-43210", "098765…"). */
@@ -88,6 +98,8 @@ export class AgencyPageComponent implements OnInit, OnDestroy {
   @ViewChild('formTop') formTop?: ElementRef<HTMLElement>;
 
   readonly allIndia = ALL_INDIA;
+  readonly states = INDIA_STATES;
+  readonly uts = INDIA_UTS;
   readonly steps = [0, 1, 2, 3];
   readonly stepCopy = [
     { title: 'What\'s your agency called?', text: 'This is the name customers see on every trip you send.' },
@@ -144,6 +156,8 @@ export class AgencyPageComponent implements OnInit, OnDestroy {
   }
 
   get registering(): boolean { return !this.agency; }
+  /** An older free-text "Based in" (e.g. a city) still shows until they pick from the list. */
+  get knownRegion(): boolean { return [ALL_INDIA, ...INDIA_STATES, ...INDIA_UTS].includes(this.form.city); }
   get logoUrl(): string | null { return this.registering ? this.pendingLogoUrl : this.agency?.logoUrl || null; }
   get dirty(): boolean { return !!this.agency && JSON.stringify(payloadOf(draftFrom(this.agency))) !== JSON.stringify(payloadOf(this.form)); }
   get hasContact(): boolean { return ['whatsApp', 'phone', 'email', 'website'].some(k => this.filled(k)); }

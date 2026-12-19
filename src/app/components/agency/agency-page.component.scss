@@ -531,19 +531,6 @@
 .ag-group, .ag-fields + .ag-note { margin-bottom: 26px; }
 .ag-input-row { display: flex; align-items: center; gap: 6px; }
 .ag-prefix { font-weight: 500; color: var(--muted); }
-.ag-suggest {
-  align-self: flex-start;
-  display: inline-flex; align-items: center; gap: 5px;
-  margin-top: 6px;
-  padding: 4px 11px;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: var(--orange-tint);
-  font: 600 0.76rem var(--font-body);
-  color: var(--orange-deep);
-  cursor: pointer;
-  &:hover { background: #FBE0D6; }
-}
 .ag-field--switch { cursor: pointer; }
 .ag-field-icon--wa { background: #1FA855 !important; color: #fff !important; }
 .ag-switch-text { flex: 1; font-weight: 500; }
@@ -727,3 +714,18 @@
   input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 }
 .ag-logo-row label.ag-link { cursor: pointer; }
+
+// "Based in": a list (All of India, a state or UT)
+.ag-select {
+  width: 100%;
+  padding: 3px 24px 3px 0;
+  border: 0;
+  outline: 0;
+  appearance: none;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='%237F8D99' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right center;
+  font: 500 1rem var(--font-body);
+  color: var(--ink);
+  cursor: pointer;
+  &.empty { color: #B5C0C9; }
+  option, optgroup { color: var(--ink); }
+}
