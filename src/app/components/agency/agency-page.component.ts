@@ -22,7 +22,7 @@ interface Draft {
 }
 
 const ALL_INDIA = 'All of India';
-const STEPS = 3;
+const STEPS = 4;
 
 /** The 10-digit local number from anything typed or stored ("+91 98765-43210", "098765…"). */
 function localDigits(value: string | null | undefined): string {
@@ -64,8 +64,8 @@ function payloadOf(d: Draft): AgencyForm {
 /**
  * wayraa.com/agency. Signed out or a personal account: the pitch ("Send
  * trips, not PDFs") with Register. Registering (sign in first if needed):
- * three steps (name, logo, contact) beside a live card of how customers will
- * see the agency, ending on "You're an agency now". An agency already: one
+ * one question at a time (name, logo, contact), then how customers will see
+ * the agency, ending on "You're an agency now". An agency already: one
  * form to edit it.
  *
  * The pitch is pre-rendered; everything signed-in happens in the browser.
@@ -88,11 +88,12 @@ export class AgencyPageComponent implements OnInit, OnDestroy {
   @ViewChild('formTop') formTop?: ElementRef<HTMLElement>;
 
   readonly allIndia = ALL_INDIA;
-  readonly steps = [0, 1, 2];
+  readonly steps = [0, 1, 2, 3];
   readonly stepCopy = [
     { title: 'What\'s your agency called?', text: 'This is the name customers see on every trip you send.' },
     { title: 'Add your logo', text: 'It sits on your trips next to your name. A square logo looks best.' },
     { title: 'How do customers reach you?', text: 'Each one becomes a button on your trips. Most customers will tap WhatsApp.' },
+    { title: 'Here\'s how customers will see you', text: 'On every trip you send. Go back to change anything, or edit it later.' },
   ];
 
   /** pitch | form; checking = working out which (signed in?) */
