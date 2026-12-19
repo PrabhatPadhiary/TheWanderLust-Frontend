@@ -130,7 +130,10 @@ export class AgencyPageComponent implements OnInit, OnDestroy {
     if (!this.auth.isLoggedIn) { this.checking = false; return; }
     try {
       const a = await this.agencies.getMine();
-      if (a || start) this.openForm(a);
+      // Already on the form (from the saved copy) and still registering:
+      // leave what's being typed alone.
+      if (this.view === 'form' && !a && !this.agency) { /* keep the draft */ }
+      else if (a || start) this.openForm(a);
     } catch { /* stays on the pitch; Register tries again */ }
     this.checking = false;
   }
