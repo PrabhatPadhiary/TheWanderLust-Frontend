@@ -105,7 +105,7 @@ export class AgencyPageComponent implements OnInit, OnDestroy {
     { title: 'What\'s your agency called?', text: 'This is the name customers see on every trip you send.' },
     { title: 'Add your logo', text: 'It sits on your trips next to your name. A square logo looks best.' },
     { title: 'How do customers reach you?', text: 'Each one becomes a button on your trips. Most customers will tap WhatsApp.' },
-    { title: 'Here\'s how customers will see you', text: 'On every trip you send. Go back to change anything, or edit it later.' },
+    { title: 'Looking good', text: 'Customers see this on every trip you send. Go back to change anything, or edit it later.' },
   ];
 
   /** pitch | form; checking = working out which (signed in?) */
