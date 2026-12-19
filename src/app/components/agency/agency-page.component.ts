@@ -202,7 +202,7 @@ export class AgencyPageComponent implements OnInit, OnDestroy {
     this.form = draftFrom(a);
     this.step = 0;
     this.view = 'form';
-    this.scrollToForm(!a ? 'name' : null);
+    this.scrollToForm(null); // no keyboard popping up on open
   }
 
   private scrollToForm(focusKey: string | null): void {
@@ -245,7 +245,7 @@ export class AgencyPageComponent implements OnInit, OnDestroy {
     this.error = '';
     this.dir = step > this.step ? 1 : -1;
     this.step = step;
-    this.scrollToForm(step === 0 ? 'name' : step === 2 ? 'phone' : null);
+    this.scrollToForm(null);
   }
 
   async save(): Promise<void> {

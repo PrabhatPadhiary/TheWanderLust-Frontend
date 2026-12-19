@@ -134,8 +134,8 @@
     <div class="ag-editor-grid">
       <aside class="ag-preview">
         <span class="ag-label">How customers see you</span>
-        <ng-container *ngTemplateOutlet="preview; context: { name: form.name, city: form.city, logo: logoUrl, editable: !registering }"></ng-container>
-        <p class="ag-preview-hint" *ngIf="!registering">
+        <ng-container *ngTemplateOutlet="preview; context: { name: form.name, city: form.city, logo: logoUrl, editable: true }"></ng-container>
+        <p class="ag-preview-hint">
           <ng-container *ngIf="!logoUrl">Click the square to add your logo.</ng-container>
           <ng-container *ngIf="logoUrl">
             Click the logo to change it, or <button type="button" class="ag-link" (click)="removeLogo()" [disabled]="logoBusy">remove it</button>.
