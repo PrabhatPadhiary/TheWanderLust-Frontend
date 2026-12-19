@@ -1,13 +1,10 @@
 import { Component } from '@angular/core';
+import { PLAY_STORE_URL } from '../../utils/store-links';
 
 /**
- * /download: the Wayraa Android app (beta) for anyone to install.
- *
- * The APK is hosted on GitHub Releases (too big for the website itself, and
- * Expo's links expire). APK_URL always points at the *latest* release's
- * `wayraa-beta.apk`, so for a new version: create a GitHub release (not marked
- * "pre-release", or "latest" skips it) with the file named exactly
- * wayraa-beta.apk, then update VERSION / UPDATED / SIZE below.
+ * /download: the Wayraa Android app, now on Google Play. The app and old
+ * shares still link here (wayraa.com/download), so the page stays and its
+ * button opens the Play listing.
  */
 @Component({
   selector: 'app-download',
@@ -16,10 +13,7 @@ import { Component } from '@angular/core';
   standalone: false
 })
 export class DownloadComponent {
-  readonly APK_URL = 'https://github.com/PrabhatPadhiary/Wayraa-Mobile/releases/latest/download/wayraa-beta.apk';
-  readonly VERSION = '1.4.0';
-  readonly UPDATED = '22 November 2026';
-  readonly SIZE = '116 MB';
+  readonly PLAY_URL = PLAY_STORE_URL;
 
   // No navigator while the page is pre-rendered at build time: show the general version.
   private readonly ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';

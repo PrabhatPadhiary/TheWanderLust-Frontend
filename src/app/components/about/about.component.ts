@@ -31,7 +31,7 @@ export class AboutComponent implements AfterViewInit, OnDestroy {
   readonly milestones = [
     { when: 'College', title: 'The first attempts', text: 'Travel websites built in college. Some never launched; each one taught something.' },
     { when: 'The problem', title: 'Planning by spreadsheet', text: 'Excel sheets, endless discussions and plans that kept changing, with no single place for everyone.' },
-    { when: 'Today', title: 'Wayraa', text: 'Free in beta on the web and Android, with the iPhone app in testing.' },
+    { when: 'Today', title: 'Wayraa', text: 'Free on the web and on Google Play, with the iPhone app in testing.' },
   ];
 
   private observer?: IntersectionObserver;

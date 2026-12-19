@@ -631,7 +631,7 @@
   .nav-links { display: none; }
 }
 
-// "Get the app · Beta" link to /download on the landing page
+// "Get the app" link to /download on the landing page
 .get-app-btn {
   display: inline-flex;
   align-items: center;
@@ -654,19 +654,8 @@
   }
 }
 
-.get-app-beta {
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: #FDF1ED;
-  color: #AA3613;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-}
-
 @media (max-width: 600px) {
-  .get-app-btn > span:not(.get-app-beta) {
+  .get-app-btn > span {
     display: none;
   }
 }
@@ -1290,11 +1279,6 @@ a.navbar-brand { color: inherit; &:focus-visible { outline: 2px solid var(--oran
     margin-top: 6px;
     border-top: 1px solid var(--frost-deep);
     border-radius: 0 0 12px 12px;
-    span {
-      padding: 1px 7px; border-radius: 999px;
-      background: var(--orange-tint); color: var(--orange-deep);
-      font-size: 0.72rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
-    }
   }
 }
 @keyframes phone-menu-in { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
@@ -1305,8 +1289,6 @@ a.navbar-brand { color: inherit; &:focus-visible { outline: 2px solid var(--oran
 @keyframes phone-menu-fade { from { opacity: 0; } }
 
 // ===== Motion (after Motion Primitives) =====
-// Beta badge: an orange light passes over it twice.
-.get-app-beta .wl-shimmer { --wl-shimmer-light: #F0A07F; }
 // Phone menu: one pill rests on the current page and slides to the link you press.
 .phone-menu-panel {
   --wl-hl-bg: var(--frost);

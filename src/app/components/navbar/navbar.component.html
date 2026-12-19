@@ -193,13 +193,12 @@
       <span *ngIf="!isLanding">My Stories</span>
     </button>
 
-    <!-- Android beta download (landing page) -->
-    <a class="get-app-btn" *ngIf="isLanding" routerLink="/download" title="Get the Android app (Beta)">
+    <!-- Android app on Google Play (landing page) -->
+    <a class="get-app-btn" *ngIf="isLanding" routerLink="/download" title="Get the Android app on Google Play">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>
       </svg>
       <span>Get the app</span>
-      <span class="get-app-beta"><span class="wl-shimmer wl-shimmer--twice">Beta</span></span>
     </a>
 
     <!-- Who's signed in is only known in the browser: pre-rendered pages leave
@@ -227,7 +226,7 @@
         <a routerLink="/features" [class.active]="navIndex === 1" (click)="phoneMenuOpen = false">Features</a>
         <a routerLink="/community" [class.active]="navIndex === 2" (click)="phoneMenuOpen = false">Community</a>
         <a routerLink="/pricing" [class.active]="navIndex === 3" (click)="phoneMenuOpen = false">Pricing</a>
-        <a routerLink="/download" class="phone-menu-app" (click)="phoneMenuOpen = false">Get the Android app <span>Beta</span></a>
+        <a routerLink="/download" class="phone-menu-app" (click)="phoneMenuOpen = false">Get the Android app</a>
       </div>
     </div>
 

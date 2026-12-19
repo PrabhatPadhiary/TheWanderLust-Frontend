@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { PLAY_STORE_URL } from '../../utils/store-links';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { AuthService } from '../../services/auth.service';
@@ -11,7 +12,7 @@ import { environment } from '../../../environments/environment';
  *
  * Shows the trip first (public preview: name, where, when, who's going,
  * whose trip), then the way in:
- *  - Android: get the app (the download page) or open it if installed;
+ *  - Android: get the app (Google Play) or open it if installed;
  *    "Continue on the web" is a small link.
  *  - iPhone: the app is coming soon; "Continue on the web" is a small link.
  *  - Computers: sign in (Google or email) and join right here.
@@ -146,9 +147,9 @@ export class JoinTripComponent implements OnInit {
 
   // ── Actions ──
 
-  /** The download page (the Android app isn't on Google Play yet). */
+  /** Wayraa on Google Play. */
   downloadApp(): void {
-    this.router.navigate(['/download']);
+    if (typeof window !== 'undefined') window.location.href = PLAY_STORE_URL;
   }
 
   /**

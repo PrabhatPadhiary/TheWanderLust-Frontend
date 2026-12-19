@@ -38,7 +38,7 @@ const routes: Routes = [
   { path: 'community/journal/:id', redirectTo: 'community/story/:id' },
   { path: 'my-journals', redirectTo: 'my-stories' },
   { path: 'features', component: FeaturesComponent, data: { seo: { title: 'Features · A group trip planner that does it all · Wayraa', description: 'Find places, save favourites, make a trip, plan every day on a map, plan with friends live, and track the budget and checklist. See how Wayraa works, from first idea to the last photo.' } } },
-  { path: 'pricing', component: PricingComponent, data: { seo: { title: 'Pricing · Wayraa', description: 'Wayraa is free while in beta, on the web and on Android.' } } },
+  { path: 'pricing', component: PricingComponent, data: { seo: { title: 'Pricing · Wayraa', description: 'Wayraa is free, on the web and on Android (Google Play).' } } },
   { path: 'about', component: AboutComponent, data: { seo: { title: 'About Wayraa · Built by a traveller, for every traveller', description: 'Why Wayraa exists: years of trying to fix group trip planning, the Excel sheets and endless group chats, and the app that finally came out of it. From founder Prabhat Padhiary.' } } },
   { path: 'delete-account', component: DeleteAccountComponent, data: { seo: { title: 'Delete your account · Wayraa', description: 'How to delete your Wayraa account and its data: in the app, on the website or by email, and what happens to your information.' } } },
   // Linked from the mobile app and from Google's sign-in consent screen.
@@ -46,7 +46,7 @@ const routes: Routes = [
   { path: 'child-safety', component: LegalComponent, data: { doc: 'child-safety', seo: { title: 'Child Safety Standards · Wayraa', description: 'Wayraa\'s standards against child sexual abuse and exploitation, and how to report it.' } } },
   { path: 'community-guidelines', component: LegalComponent, data: { doc: 'community-guidelines', seo: { title: 'Community Guidelines · Wayraa', description: 'How to share trip stories on Wayraa: what\'s welcome, what isn\'t, and how reporting and blocking work.' } } },
   { path: 'terms', component: LegalComponent, data: { doc: 'terms', seo: { title: 'Terms of Use · Wayraa', description: 'The terms for using Wayraa\'s app and website.' } } },
-  { path: 'download', component: DownloadComponent, data: { seo: { title: 'Get Wayraa for Android (Beta)', description: 'Download the Wayraa Android app: plan trips together, find places and keep the whole trip in one place. Free beta.' } } },
+  { path: 'download', component: DownloadComponent, data: { seo: { title: 'Get Wayraa for Android · Google Play', description: 'Get the Wayraa Android app on Google Play: plan trips together, find places and keep the whole trip in one place. Free.' } } },
   // Loaded on demand: profiles, liked stories.
   { path: 'profile', loadChildren: () => import('./components/people/people.module').then(m => m.ProfilePageModule) },
   { path: 'traveller', loadChildren: () => import('./components/people/people.module').then(m => m.TravellerPageModule) },

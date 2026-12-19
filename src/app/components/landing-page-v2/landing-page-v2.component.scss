@@ -1390,7 +1390,7 @@ picture { display: contents; }
 }
 
 // ===== Motion (after Motion Primitives) =====
-// The beta pill: an orange light sweeps across its words.
+// The hero pill: an orange light sweeps across its words.
 .glass-pill .wl-shimmer { --wl-shimmer-light: var(--orange); }
 // The search's border trail sits inside the glass box's rounded edge.
 .search-glass.wl-trail::after { inset: 0; }
