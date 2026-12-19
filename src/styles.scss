@@ -515,3 +515,19 @@ html { -webkit-tap-highlight-color: transparent; }
     .write-journal-fab { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 74px) !important; }
   }
 }
+
+// "Verified" badge next to an agency's name: scalloped seal + the word.
+.wy-verified {
+  display: inline-flex; align-items: center; gap: 3px;
+  margin-left: 6px;
+  padding: 2px 8px 2px 5px;
+  border-radius: 999px;
+  background: #E6F4EC;
+  color: #237A4B;
+  font-size: 0.7rem; font-weight: 600; line-height: 1.4;
+  letter-spacing: 0.01em;
+  vertical-align: middle;
+  white-space: nowrap;
+  flex-shrink: 0;
+  svg { flex-shrink: 0; }
+}
